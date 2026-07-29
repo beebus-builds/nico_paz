@@ -4,9 +4,9 @@
   "private": true,
   "description": "Nico Paz WordPress Theme",
   "scripts": {
-    "build": "tailwindcss -i ./src/input.css -o ./assets/css/style.css --minify",
-    "dev": "tailwindcss -i ./src/input.css -o ./assets/css/style.css --watch",
-    "build:production": "NODE_ENV=production tailwindcss -i ./src/input.css -o ./assets/css/style.css --minify"
+    "build": "tailwindcss -c ./config/tailwind.config.js -i ./src/input.css -o ./assets/css/style.css --minify",
+    "dev": "tailwindcss -c ./config/tailwind.config.js -i ./src/input.css -o ./assets/css/style.css --watch",
+    "build:production": "NODE_ENV=production tailwindcss -c ./config/tailwind.config.js -i ./src/input.css -o ./assets/css/style.css --minify"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.20",

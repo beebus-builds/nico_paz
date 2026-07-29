@@ -2,9 +2,9 @@
 module.exports = {
   darkMode: 'class',
   content: [
-    './**/*.php',
-    './src/**/*.css',
-    './assets/js/*.js',
+    '../**/*.php',
+    '../src/**/*.css',
+    '../assets/js/*.js',
   ],
   safelist: [
     { pattern: /flex|hidden|grid/, variants: ['sm', 'md', 'lg', 'xl'] },
