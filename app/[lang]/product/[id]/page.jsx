@@ -4,33 +4,48 @@ import { ChevronRight } from 'lucide-react';
 import { getProducts, getProductById } from '@/lib/products';
 import ProductCard from '@/components/ProductCard';
 import AddToCartButton from '@/components/AddToCartButton';
+import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
 const SITE_URL = 'https://nicopaz.com';
 
 export function generateStaticParams() {
-  return getProducts().map((p) => ({ id: p.id }));
+  return locales.flatMap((lang) =>
+    getProducts().map((p) => ({ lang, id: p.id }))
+  );
 }
 
 export async function generateMetadata({ params }) {
-  const { id } = await params;
+  const { lang, id } = await params;
+  if (!hasLocale(lang)) return {};
+  const dict = getDictionary(lang);
   const product = getProductById(id);
-  if (!product) return { title: 'Producto no encontrado' };
+  if (!product) return { title: dict.product.shop };
   return {
     title: product.title,
-    description: `${product.description} Official Nico Paz store · $${product.price.toFixed(2)} · Worldwide shipping.`,
-    alternates: { canonical: `/product/${product.id}` },
+    description: `${product.description} Nico Paz · $${product.price.toFixed(2)} · ${lang === 'es' ? 'Envío a todo el mundo.' : 'Worldwide shipping.'}`,
+    alternates: {
+      canonical: `/${lang}/product/${product.id}`,
+      languages: {
+        en: `/en/product/${product.id}`,
+        es: `/es/product/${product.id}`,
+        'x-default': `/es/product/${product.id}`,
+      },
+    },
     openGraph: {
-      title: `${product.title} — Nico Paz Tienda Oficial`,
+      title: product.title,
       description: product.description,
       type: 'website',
-      url: `${SITE_URL}/product/${product.id}`,
+      url: `${SITE_URL}/${lang}/product/${product.id}`,
       images: [{ url: product.image, alt: product.title }],
     },
   };
 }
 
 export default async function ProductPage({ params }) {
-  const { id } = await params;
+  const { lang, id } = await params;
+  if (!hasLocale(lang)) notFound();
+  const dict = getDictionary(lang);
+  const t = dict.product;
   const product = getProductById(id);
   if (!product) notFound();
 
@@ -48,7 +63,7 @@ export default async function ProductPage({ params }) {
     brand: { '@type': 'Brand', name: 'Nico Paz — Tienda Oficial' },
     offers: {
       '@type': 'Offer',
-      url: `${SITE_URL}/product/${product.id}`,
+      url: `${SITE_URL}/${lang}/product/${product.id}`,
       priceCurrency: 'USD',
       price: product.price.toFixed(2),
       availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -60,9 +75,9 @@ export default async function ProductPage({ params }) {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Inicio · Home', item: `${SITE_URL}/` },
-      { '@type': 'ListItem', position: 2, name: 'La Tienda · Shop', item: `${SITE_URL}/shop` },
-      { '@type': 'ListItem', position: 3, name: product.title, item: `${SITE_URL}/product/${product.id}` },
+      { '@type': 'ListItem', position: 1, name: t.home, item: `${SITE_URL}/${lang}` },
+      { '@type': 'ListItem', position: 2, name: t.shop, item: `${SITE_URL}/${lang}/shop` },
+      { '@type': 'ListItem', position: 3, name: product.title, item: `${SITE_URL}/${lang}/product/${product.id}` },
     ],
   };
 
@@ -72,9 +87,9 @@ export default async function ProductPage({ params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <div className="container-custom">
         <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500">
-          <Link href="/" className="hover:text-celeste-dark underline-offset-4 hover:underline">Inicio</Link>
+          <Link href={`/${lang}`} className="hover:text-celeste-dark underline-offset-4 hover:underline">{t.home}</Link>
           <ChevronRight size={13} aria-hidden="true" />
-          <Link href="/shop" className="hover:text-celeste-dark underline-offset-4 hover:underline">La Tienda</Link>
+          <Link href={`/${lang}/shop`} className="hover:text-celeste-dark underline-offset-4 hover:underline">{t.shop}</Link>
           <ChevronRight size={13} aria-hidden="true" />
           <span className="text-black" aria-current="page">{product.title}</span>
         </nav>
@@ -97,21 +112,19 @@ export default async function ProductPage({ params }) {
             <div className="mb-6">
               <span className="text-2xl font-bold">$ {product.price.toFixed(2)}</span>
               <span className="ml-2 text-sm text-gray-500">
-                {product.stock > 0 ? 'En stock · In Stock' : 'Sin stock · Out of Stock'}
+                {product.stock > 0 ? t.inStock : t.outOfStock}
               </span>
             </div>
 
-            <AddToCartButton product={product} />
+            <AddToCartButton product={product} labels={t} />
 
-            <p className="mt-4 text-xs text-gray-500">
-              Pago seguro · Secure checkout • Devoluciones gratis · Free returns • Envío a todo el mundo · Worldwide shipping
-            </p>
+            <p className="mt-4 text-xs text-gray-500">{t.secureLine}</p>
             <p className="mt-2 text-xs text-gray-400">
-              Parte de la colección oficial de{' '}
-              <Link href="/#historia" className="font-bold text-celeste-dark underline underline-offset-4">Nico Paz</Link>
-              , el 10 argentino. Conocé{' '}
-              <Link href="/#cultura" className="font-bold text-celeste-dark underline underline-offset-4">la cultura</Link>{' '}
-              detrás de la camiseta.
+              {t.partA}{' '}
+              <Link href={`/${lang}/#historia`} className="font-bold text-celeste-dark underline underline-offset-4">{t.storyLink}</Link>
+              {t.partB}{' '}
+              <Link href={`/${lang}/#cultura`} className="font-bold text-celeste-dark underline underline-offset-4">{t.cultureLink}</Link>{' '}
+              {t.partC}
             </p>
           </div>
         </div>
@@ -119,11 +132,11 @@ export default async function ProductPage({ params }) {
         {related.length > 0 && (
           <div className="mt-20">
             <div className="fileteado-strip h-2 mb-10" aria-hidden="true" />
-            <h2 className="font-display text-4xl tracking-wide mb-2">También te puede gustar</h2>
-            <p className="text-sm uppercase tracking-wider text-gray-400 mb-8">You may also like · {product.category}</p>
+            <h2 className="font-display text-4xl tracking-wide mb-2">{t.relatedTitle}</h2>
+            <p className="text-sm uppercase tracking-wider text-gray-400 mb-8">{t.relatedSub} · {product.category}</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
               {related.map((item) => (
-                <ProductCard key={item.id} product={item} />
+                <ProductCard key={item.id} product={item} lang={lang} t={dict} />
               ))}
             </div>
           </div>

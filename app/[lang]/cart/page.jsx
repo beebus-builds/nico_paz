@@ -3,8 +3,13 @@
 import { useCart } from '@/context/CartContext';
 import Link from 'next/link';
 import { ShoppingBag, CreditCard, Truck } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 
 export default function Cart() {
+  const { lang: langParam } = useParams();
+  const lang = langParam === 'en' ? 'en' : 'es';
+  const t = getDictionary(lang).cart;
   const { items, subtotal, itemCount, removeFromCart, setQuantity, clearCart } = useCart();
 
   return (
@@ -12,9 +17,9 @@ export default function Cart() {
       <div className="container-custom">
         <div className="flex justify-between items-end mb-8">
           <div>
-            <h2 className="text-3xl font-bold tracking-tighter mb-1">Tu Carrito · Cart</h2>
+            <h2 className="text-3xl font-bold tracking-tighter mb-1">{t.title}</h2>
             <p className="text-gray-500 text-sm uppercase tracking-wider">
-              {itemCount} item{itemCount !== 1 ? 's' : ''} in your cart
+              {itemCount} {t.itemsInCart}
             </p>
           </div>
           {itemCount > 0 && (
@@ -22,7 +27,7 @@ export default function Cart() {
               onClick={clearCart}
               className="text-sm font-bold text-red-600 hover:text-red-800 transition-colors"
             >
-              Clear cart
+              {t.clear}
             </button>
           )}
         </div>
@@ -30,9 +35,9 @@ export default function Cart() {
         {items.length === 0 ? (
           <div className="text-center py-20 border border-black/10 rounded-none">
             <ShoppingBag size={48} className="mx-auto mb-4 text-gray-300" />
-            <h3 className="text-xl font-bold mb-2">Tu carrito está vacío · Your cart is empty</h3>
-            <p className="text-gray-500 text-sm mb-6">Looks like you haven't added anything yet.</p>
-            <Link href="/" className="btn-primary inline-block text-center">Start Shopping</Link>
+            <h3 className="text-xl font-bold mb-2">{t.emptyTitle}</h3>
+            <p className="text-gray-500 text-sm mb-6">{t.emptyText}</p>
+            <Link href={`/${lang}/shop`} className="btn-primary inline-block text-center">{t.startShopping}</Link>
           </div>
         ) : (
           <>
@@ -73,7 +78,7 @@ export default function Cart() {
                           onClick={() => removeFromCart(item.id)}
                           className="ml-2 text-xs text-red-600 hover:text-red-800 underline decoration-red-200 decoration-1 underline-offset-2"
                         >
-                          Remove
+                          {t.remove}
                         </button>
                       </div>
                     </div>
@@ -82,27 +87,27 @@ export default function Cart() {
               </div>
 
               <div className="lg:col-span-1 bg-black/5 p-6 rounded-none border border-black/10 sticky top-24">
-                <h3 className="text-lg font-bold mb-6">Resumen · Order Summary</h3>
+                <h3 className="text-lg font-bold mb-6">{t.summary}</h3>
                 <div className="space-y-4 mb-6">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Subtotal ({itemCount} items)</span>
+                    <span className="text-gray-600">{t.subtotal} ({itemCount})</span>
                     <span className="font-bold">${subtotal.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Shipping</span>
-                    <span className="font-bold">Free</span>
+                    <span className="text-gray-600">{t.shipping}</span>
+                    <span className="font-bold">{t.free}</span>
                   </div>
                   <div className="flex justify-between text-sm border-t border-black/20 pt-2">
-                    <span className="text-gray-600">Total</span>
+                    <span className="text-gray-600">{t.total}</span>
                     <span className="font-bold text-lg">${subtotal.toFixed(2)}</span>
                   </div>
                 </div>
-                <Link href="/checkout" className="w-full py-4 btn-primary text-center block">Finalizar Compra · Checkout</Link>
+                <Link href="/checkout" className="w-full py-4 btn-primary text-center block">{t.checkout}</Link>
                 <p className="mt-4 text-xs text-gray-500 text-center">
-                  <CreditCard size={14} className="mr-1" /> Secure payment
+                  <CreditCard size={14} className="mr-1" /> {t.secureNote}
                 </p>
                 <p className="text-xs text-gray-500 text-center">
-                  <Truck size={14} className="mr-1" /> Free shipping on all orders
+                  <Truck size={14} className="mr-1" /> {t.shipNote}
                 </p>
               </div>
             </div>

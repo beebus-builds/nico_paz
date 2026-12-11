@@ -4,19 +4,19 @@ import { useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
-export default function AddToCartButton({ product }) {
+export default function AddToCartButton({ product, labels }) {
   const { addToCart } = useCart();
   const [qty, setQty] = useState(1);
 
   return (
     <>
       <div className="flex items-center gap-4 mb-6">
-        <label className="text-sm font-medium text-gray-700" htmlFor="qty-input">Cantidad · Quantity</label>
+        <label className="text-sm font-medium text-gray-700" htmlFor="qty-input">{labels.quantity}</label>
         <div className="flex items-center border border-black/30">
           <button
             onClick={() => setQty((q) => Math.max(1, q - 1))}
             className="w-10 h-10 flex items-center justify-center text-black hover:bg-black hover:text-white transition-colors"
-            aria-label="Disminuir cantidad"
+            aria-label={labels.decrease}
           >
             –
           </button>
@@ -32,7 +32,7 @@ export default function AddToCartButton({ product }) {
           <button
             onClick={() => setQty((q) => Math.min(product.stock, q + 1))}
             className="w-10 h-10 flex items-center justify-center text-black hover:bg-black hover:text-white transition-colors"
-            aria-label="Aumentar cantidad"
+            aria-label={labels.increase}
           >
             +
           </button>
@@ -49,10 +49,10 @@ export default function AddToCartButton({ product }) {
         }`}
       >
         {product.stock === 0 ? (
-          'Sin Stock · Out of Stock'
+          labels.outOfStock
         ) : (
           <>
-            <ShoppingBag size={18} className="mr-2 inline" /> Agregar al Carrito · Add to Cart
+            <ShoppingBag size={18} className="mr-2 inline" /> {labels.addToCart}
           </>
         )}
       </button>

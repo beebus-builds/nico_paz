@@ -5,9 +5,14 @@ import Link from 'next/link';
 import { Send, MapPin } from 'lucide-react';
 import SunOfMayo from './SunOfMayo';
 
-export default function Footer() {
+function localized(lang, path) {
+  return path === '/' ? `/${lang}` : `/${lang}${path}`;
+}
+
+export default function Footer({ lang, dict }) {
   const [email, setEmail] = useState('');
   const [done, setDone] = useState(false);
+  const f = dict.footer;
 
   const subscribe = (e) => {
     e.preventDefault();
@@ -26,41 +31,34 @@ export default function Footer() {
               <div>
                 <p className="font-display text-3xl leading-none tracking-wide">NICO PAZ</p>
                 <p className="text-[11px] uppercase tracking-[0.2em] text-celeste-light">
-                  Tienda Oficial · La Albiceleste
+                  {lang === 'es' ? 'Tienda Oficial · La Albiceleste' : 'Official Store · La Albiceleste'}
                 </p>
               </div>
             </div>
-            <p className="text-sm text-white/70 max-w-sm leading-relaxed">
-              Ponerse la celeste y blanca no se explica, se siente.
-              <span className="block text-white/50 mt-1">
-                Wearing the sky blue and white can't be explained — it has to be felt.
-              </span>
-            </p>
+            <p className="text-sm text-white/70 max-w-sm leading-relaxed">{f.tagline}</p>
             <p className="mt-4 flex items-center gap-2 text-sm text-white/70">
-              <MapPin size={15} className="text-sol" /> De Argentina para el mundo · From Argentina to the world
+              <MapPin size={15} className="text-sol" /> {f.fromLine}
             </p>
           </div>
 
-          <nav aria-label="Tienda y cultura">
-            <h3 className="font-display text-xl tracking-wide mb-4 text-sol-light">Explorar</h3>
+          <nav aria-label={f.exploreTitle}>
+            <h3 className="font-display text-xl tracking-wide mb-4 text-sol-light">{f.exploreTitle}</h3>
             <ul className="space-y-2 text-sm">
-              <li><Link href="/" className="text-white/80 hover:text-white hover:underline underline-offset-4">Tienda · Shop</Link></li>
-              <li><a href="/#historia" className="text-white/80 hover:text-white hover:underline underline-offset-4">Su Historia · His Story</a></li>
-              <li><a href="/#faq" className="text-white/80 hover:text-white hover:underline underline-offset-4">Preguntas · FAQ</a></li>
-              <li><a href="/#cultura" className="text-white/80 hover:text-white hover:underline underline-offset-4">Cultura · Culture</a></li>
-              <li><Link href="/cart" className="text-white/80 hover:text-white hover:underline underline-offset-4">Tu Carrito · Your Cart</Link></li>
+              {f.links.map((link) => (
+                <li key={link.label}>
+                  <Link href={localized(lang, link.path)} className="text-white/80 hover:text-white hover:underline underline-offset-4">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </nav>
 
           <div>
-            <h3 className="font-display text-xl tracking-wide mb-4 text-sol-light">La Hinchada</h3>
-            <p className="text-sm text-white/70 mb-3">
-              Sumate al equipo. Get drops, restocks and signed-item alerts first.
-            </p>
+            <h3 className="font-display text-xl tracking-wide mb-4 text-sol-light">{f.hinchadaTitle}</h3>
+            <p className="text-sm text-white/70 mb-3">{f.hinchadaText}</p>
             {done ? (
-              <p className="border border-celeste bg-white/10 px-4 py-3 text-sm font-semibold">
-                ¡Gracias, crack! Ya sos parte de la hinchada.
-              </p>
+              <p className="border border-celeste bg-white/10 px-4 py-3 text-sm font-semibold">{f.thanks}</p>
             ) : (
               <form onSubmit={subscribe} className="flex">
                 <label htmlFor="footer-email" className="sr-only">Email</label>
@@ -70,13 +68,13 @@ export default function Footer() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tu@email.com"
+                  placeholder={f.emailPlaceholder}
                   className="w-full min-w-0 bg-white/10 border border-white/30 px-3 py-2 text-sm placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-celeste"
                 />
                 <button
                   type="submit"
                   className="shrink-0 bg-sol text-black px-3 py-2 text-sm font-bold uppercase tracking-wider hover:bg-sol-light transition-colors"
-                  aria-label="Suscribirme · Subscribe"
+                  aria-label={f.subscribeAria}
                 >
                   <Send size={16} />
                 </button>
@@ -85,19 +83,22 @@ export default function Footer() {
           </div>
         </div>
 
-        <nav aria-label="Enlaces oficiales externos" className="mt-12 border-t border-white/15 pt-6">
-          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-celeste-light mb-3">Enlaces oficiales · Official links</p>
+        <nav aria-label={f.officialTitle} className="mt-12 border-t border-white/15 pt-6">
+          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-celeste-light mb-3">{f.officialTitle}</p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <li><a href="https://en.wikipedia.org/wiki/Nico_Paz" target="_blank" rel="noopener" className="text-white/80 hover:text-white hover:underline underline-offset-4">Nico Paz en Wikipedia</a></li>
-            <li><a href="https://www.afa.com.ar/" target="_blank" rel="noopener" className="text-white/80 hover:text-white hover:underline underline-offset-4">AFA — Selección Argentina</a></li>
-            <li><a href="https://www.fifa.com/" target="_blank" rel="noopener" className="text-white/80 hover:text-white hover:underline underline-offset-4">FIFA</a></li>
-            <li><a href="https://www.legaseriea.it/" target="_blank" rel="noopener" className="text-white/80 hover:text-white hover:underline underline-offset-4">Serie A</a></li>
+            {f.officialLinks.map((link) => (
+              <li key={link.url}>
+                <a href={link.url} target="_blank" rel="noopener" className="text-white/80 hover:text-white hover:underline underline-offset-4">
+                  {link.label}
+                </a>
+              </li>
+            ))}
           </ul>
         </nav>
 
         <div className="mt-6 border-t border-white/15 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs text-white/50">
-          <p>© {new Date().getFullYear()} Nico Paz — Tienda Oficial. Todos los derechos reservados.</p>
-          <p>¡Vamos Argentina! <span className="text-celeste-light">· Vamos Paz</span></p>
+          <p>© {new Date().getFullYear()} Nico Paz — {lang === 'es' ? 'Tienda Oficial' : 'Official Store'}. {f.rights}</p>
+          <p>{f.vamos}</p>
         </div>
       </div>
     </footer>
