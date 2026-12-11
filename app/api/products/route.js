@@ -3,9 +3,9 @@ import { getProducts, createProduct } from '@/lib/products';
 
 export const dynamic = 'force-dynamic';
 
-export function GET(request) {
+export async function GET(request) {
   const { searchParams } = new URL(request.url);
-  let products = getProducts();
+  let products = await getProducts();
   const category = searchParams.get('category');
   const featured = searchParams.get('featured');
   if (category) products = products.filter((p) => p.category === category);
@@ -18,5 +18,5 @@ export async function POST(request) {
   if (!body.title || !body.price) {
     return NextResponse.json({ error: 'Title and price are required' }, { status: 400 });
   }
-  return NextResponse.json(createProduct(body), { status: 201 });
+  return NextResponse.json(await createProduct(body), { status: 201 });
 }

@@ -12,10 +12,10 @@ const PAGES = [
   { path: '/contact', changeFrequency: 'monthly', priority: 0.6 },
 ];
 
-export default function sitemap() {
+export default async function sitemap() {
   const base = 'https://nicopaz.com';
   const now = new Date();
-  const products = getProducts();
+  const products = await getProducts();
 
   const withAlternates = (path) => ({
     languages: Object.fromEntries(locales.map((l) => [l, `${base}/${l}${path}`])),

@@ -7,16 +7,15 @@ import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
 const SITE_URL = 'https://nicopaz.com';
 
-export function generateStaticParams() {
-  return locales.flatMap((lang) =>
-    getPublishedPosts().map((p) => ({ lang, slug: p.slug }))
-  );
+export async function generateStaticParams() {
+  const posts = await getPublishedPosts();
+  return locales.flatMap((lang) => posts.map((p) => ({ lang, slug: p.slug })));
 }
 
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params;
   if (!hasLocale(lang)) return {};
-  const post = getPostBySlug(slug);
+  const post = await getPostBySlug(slug);
   if (!post) return {};
   const title = post.title?.[lang] || post.title?.en || '';
   const description = post.excerpt?.[lang] || post.excerpt?.en || '';
@@ -47,14 +46,14 @@ export default async function BlogPostPage({ params }) {
   if (!hasLocale(lang)) notFound();
   const dict = getDictionary(lang);
   const t = dict.blog;
-  const post = getPostBySlug(slug);
+  const post = await getPostBySlug(slug);
   if (!post) notFound();
 
   const title = post.title?.[lang] || post.title?.en || post.title?.es || '';
   const body = post.body?.[lang] || post.body?.en || post.body?.es || '';
   const paragraphs = body.split(/\n\s*\n/).filter(Boolean);
 
-  const related = getPublishedPosts()
+  const related = (await getPublishedPosts())
     .filter((p) => p.slug !== post.slug && p.category === post.category)
     .slice(0, 3);
 

@@ -4,8 +4,8 @@ import { getOrders, createOrder } from '@/lib/products';
 
 export const dynamic = 'force-dynamic';
 
-export function GET() {
-  return NextResponse.json(getOrders());
+export async function GET() {
+  return NextResponse.json(await getOrders());
 }
 
 export async function POST(request) {
@@ -13,7 +13,7 @@ export async function POST(request) {
   if (!items?.length || !customer || !total) {
     return NextResponse.json({ error: 'Invalid order data' }, { status: 400 });
   }
-  const order = createOrder({ items, customer, total: Number(total) });
+  const order = await createOrder({ items, customer, total: Number(total) });
 
   if (cartId) {
     const client = await pool.connect();

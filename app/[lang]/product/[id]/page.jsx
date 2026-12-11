@@ -8,17 +8,16 @@ import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
 const SITE_URL = 'https://nicopaz.com';
 
-export function generateStaticParams() {
-  return locales.flatMap((lang) =>
-    getProducts().map((p) => ({ lang, id: p.id }))
-  );
+export async function generateStaticParams() {
+  const products = await getProducts();
+  return locales.flatMap((lang) => products.map((p) => ({ lang, id: p.id })));
 }
 
 export async function generateMetadata({ params }) {
   const { lang, id } = await params;
   if (!hasLocale(lang)) return {};
   const dict = getDictionary(lang);
-  const product = getProductById(id);
+  const product = await getProductById(id);
   if (!product) return { title: dict.product.shop };
   return {
     title: product.title,
@@ -46,10 +45,10 @@ export default async function ProductPage({ params }) {
   if (!hasLocale(lang)) notFound();
   const dict = getDictionary(lang);
   const t = dict.product;
-  const product = getProductById(id);
+  const product = await getProductById(id);
   if (!product) notFound();
 
-  const related = getProducts()
+  const related = (await getProducts())
     .filter((p) => p.id !== product.id && p.category === product.category)
     .slice(0, 4);
 

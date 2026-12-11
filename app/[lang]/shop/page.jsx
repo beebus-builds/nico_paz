@@ -22,7 +22,7 @@ export default async function ShopPage({ params }) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const dict = getDictionary(lang);
-  const products = getProducts();
+  const products = await getProducts();
 
   return (
     <section className="pt-36 pb-20 bg-white">

@@ -35,7 +35,7 @@ export default async function Home({ params }) {
   if (!hasLocale(lang)) notFound();
   const dict = getDictionary(lang);
   const t = dict.home;
-  const products = getProducts();
+  const products = await getProducts();
   const featured = products.filter((p) => p.featured);
 
   return (

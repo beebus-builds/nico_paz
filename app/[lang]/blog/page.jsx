@@ -22,7 +22,7 @@ export default async function BlogPage({ params }) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const dict = getDictionary(lang);
-  const posts = getPublishedPosts();
+  const posts = await getPublishedPosts();
   const [first, ...rest] = posts;
 
   return (

@@ -19,7 +19,7 @@ export async function GET(request) {
       'SELECT product_id, quantity FROM cart_items WHERE cart_id = $1',
       [cartId]
     );
-    const products = getProducts();
+    const products = await getProducts();
     const items = result.rows
       .map((row) => {
         const product = products.find((p) => p.id === row.product_id);
