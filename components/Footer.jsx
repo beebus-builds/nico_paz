@@ -106,6 +106,15 @@ export default function Footer({ lang, dict }) {
           </ul>
         </nav>
 
+        <p className="mt-4 text-[11px] leading-relaxed text-white/40">
+          {lang === 'es' ? 'Fotos de productos' : 'Product photos'}:{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Argentina_jerseys_-_National_Historical_Museum.jpg" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">Ministerio de Cultura (CC BY-SA 2.0)</a> ·{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Argentina_nat_football_team_alternate_kit_2026.jpg" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">Fernando Martello (CC BY-SA 4.0)</a> ·{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Attila_Szalai_at_the_ball_in_the_international_match_(October_2020).jpg" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">mlsz.hu (Attribution)</a> ·{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Soccer_ball.jpg" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">Daniel Lobo (CC BY 2.0)</a>
+          {' '}— Wikimedia Commons
+        </p>
+
         <div className="mt-6 border-t border-white/15 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs text-white/50">
           <p>© {new Date().getFullYear()} Nico Paz — {lang === 'es' ? 'Tienda Oficial' : 'Official Store'}. {f.rights}</p>
           <p>{f.vamos}</p>
