@@ -121,9 +121,9 @@ export default async function ProductPage({ params }) {
             <p className="mt-4 text-xs text-gray-500">{t.secureLine}</p>
             <p className="mt-2 text-xs text-gray-400">
               {t.partA}{' '}
-              <Link href={`/${lang}/#historia`} className="font-bold text-celeste-dark underline underline-offset-4">{t.storyLink}</Link>
+              <Link href={`/${lang}/story`} className="font-bold text-celeste-dark underline underline-offset-4">{t.storyLink}</Link>
               {t.partB}{' '}
-              <Link href={`/${lang}/#cultura`} className="font-bold text-celeste-dark underline underline-offset-4">{t.cultureLink}</Link>{' '}
+              <Link href={`/${lang}/culture`} className="font-bold text-celeste-dark underline underline-offset-4">{t.cultureLink}</Link>{' '}
               {t.partC}
             </p>
           </div>

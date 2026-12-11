@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Coffee, Flame, Music, Trophy, ArrowRight, ExternalLink } from 'lucide-react';
+import { BookOpen, Coffee, Image as ImageIcon, MessageCircle, ArrowRight } from 'lucide-react';
 import ProductGrid from '@/components/ProductGrid';
 import ProductCard from '@/components/ProductCard';
 import SunOfMayo from '@/components/SunOfMayo';
 import { getProducts } from '@/lib/products';
 import { hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
-const CULTURE_ICONS = [Coffee, Flame, Music, Trophy];
-const CULTURE_ACCENTS = ['bg-sol', 'bg-[#d64550]', 'bg-celeste', 'bg-[#2e9e63]'];
+const EXPLORE_ICONS = [BookOpen, Coffee, ImageIcon, MessageCircle];
+const EXPLORE_ACCENTS = ['bg-sol', 'bg-celeste', 'bg-[#d64550]', 'bg-[#2e9e63]'];
 
 function Ticker({ t }) {
   const row = [...t.phrases, ...t.phrases];
@@ -38,19 +38,8 @@ export default async function Home({ params }) {
   const products = getProducts();
   const featured = products.filter((p) => p.featured);
 
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: t.faq.items.map((f) => ({
-      '@type': 'Question',
-      name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
-    })),
-  };
-
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
 
       {/* ——— HERO ——— */}
       <section className="relative overflow-hidden bg-celeste-deep text-white">
@@ -78,9 +67,9 @@ export default async function Home({ params }) {
               <Link href={`/${lang}/shop`} className="btn-primary inline-flex items-center gap-2">
                 {t.hero.shopNow} <ArrowRight size={16} />
               </Link>
-              <a href="#historia" className="btn-outline inline-flex items-center">
+              <Link href={`/${lang}/story`} className="btn-outline inline-flex items-center">
                 {t.hero.story}
-              </a>
+              </Link>
             </div>
             <dl className="mt-12 flex gap-10 text-white">
               {t.hero.stats.map(([value, label], i) => (
@@ -118,87 +107,41 @@ export default async function Home({ params }) {
 
       <Ticker t={t} />
 
-      {/* ——— HISTORIA ——— */}
-      <section id="historia" className="py-20 scroll-mt-28 bg-[#f5f8fb]">
-        <div className="container-custom">
-          <div className="max-w-2xl mb-12">
-            <p className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.25em] text-celeste-dark mb-3">
-              <SunOfMayo className="h-6 w-6" /> {t.historia.kicker}
-            </p>
-            <h2 className="font-display text-5xl sm:text-6xl tracking-wide leading-[0.95] mb-4">
-              {t.historia.titleA}<br />{lang === 'es' ? 'a ' : ''}<span className="text-celeste-dark">{t.historia.titleB}</span>
-            </h2>
-            <p className="text-gray-600 leading-relaxed">{t.historia.intro}</p>
-          </div>
-
-          <ol className="relative border-l-4 border-celeste ml-2 sm:ml-6 space-y-10">
-            {t.historia.timeline.map((item) => (
-              <li key={item.year} className="relative pl-8 sm:pl-12">
-                <span className="absolute -left-[18px] top-1 flex h-8 w-8 items-center justify-center rounded-full bg-sol border-2 border-black font-display text-sm pt-0.5" aria-hidden="true">
-                  {item.badge}
-                </span>
-                <p className="font-display text-3xl tracking-wide text-celeste-dark leading-none">
-                  {item.year} <span className="text-black">— {item.title}</span>
-                </p>
-                <p className="mt-2 text-gray-700 leading-relaxed max-w-2xl">{item.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* ——— CULTURA ——— */}
-      <section id="cultura" className="py-20 scroll-mt-28 bg-white">
+      {/* ——— EXPLORAR · multipage hub ——— */}
+      <section className="py-20 bg-[#f5f8fb]" aria-labelledby="explore-title">
         <div className="container-custom">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.25em] text-celeste-dark mb-3">
-                <SunOfMayo className="h-6 w-6" /> {t.cultura.kicker}
+                <SunOfMayo className="h-6 w-6" /> {t.explore.kicker}
               </p>
-              <h2 className="font-display text-5xl sm:text-6xl tracking-wide leading-[0.95]">
-                {t.cultura.titleA} <span className="text-celeste-dark">{t.cultura.titleB}</span>
+              <h2 id="explore-title" className="font-display text-5xl sm:text-6xl tracking-wide leading-[0.95]">
+                {t.explore.titleA} <span className="text-celeste-dark">{t.explore.titleB}</span>
               </h2>
             </div>
-            <p className="text-gray-500 max-w-sm text-sm leading-relaxed">{t.cultura.intro}</p>
+            <p className="text-gray-500 max-w-sm text-sm leading-relaxed">{t.explore.intro}</p>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {t.cultura.cards.map((card, i) => {
-              const Icon = CULTURE_ICONS[i];
+            {t.explore.cards.map((card, i) => {
+              const Icon = EXPLORE_ICONS[i];
               return (
-                <article key={card.title} className="group border-2 border-black bg-white p-6 card-hover">
-                  <span className={`mb-5 flex h-12 w-12 items-center justify-center border-2 border-black text-black ${CULTURE_ACCENTS[i]}`}>
+                <Link
+                  key={card.path}
+                  href={`/${lang}${card.path}`}
+                  className="group border-2 border-black bg-white p-6 card-hover block focus:outline-none focus-visible:ring-2 focus-visible:ring-celeste-dark"
+                >
+                  <span className={`mb-5 flex h-12 w-12 items-center justify-center border-2 border-black text-black ${EXPLORE_ACCENTS[i]}`}>
                     <Icon size={24} strokeWidth={2.2} />
                   </span>
-                  <h3 className="font-display text-3xl tracking-wide leading-none">{card.title}</h3>
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-celeste-dark font-bold mt-1 mb-3">{card.sub}</p>
-                  <p className="text-sm text-gray-600 leading-relaxed">{card.text}</p>
-                </article>
+                  <h3 className="font-display text-3xl tracking-wide leading-none group-hover:text-celeste-dark transition-colors">{card.title}</h3>
+                  <p className="mt-3 text-sm text-gray-600 leading-relaxed">{card.text}</p>
+                  <span className="mt-4 inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-celeste-dark">
+                    {t.explore.open} <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                  </span>
+                </Link>
               );
             })}
-          </div>
-
-          <figure className="mt-12 grid sm:grid-cols-2 gap-6">
-            <div>
-              <img src="/images/nico-paz-spain-1.jpg" alt={t.cultura.gallery.alt1} loading="lazy" className="w-full h-96 object-cover object-top border-2 border-black shadow-[8px_8px_0_#75aadb]" />
-              <figcaption className="mt-3 text-[11px] text-gray-400">{t.cultura.gallery.cap1}</figcaption>
-            </div>
-            <div>
-              <img src="/images/nico-paz-spain-2.jpg" alt={t.cultura.gallery.alt2} loading="lazy" className="w-full h-96 object-cover object-top border-2 border-black shadow-[8px_8px_0_#f6b40e]" />
-              <figcaption className="mt-3 text-[11px] text-gray-400">{t.cultura.gallery.cap2}</figcaption>
-            </div>
-          </figure>
-
-          <div className="mt-12 relative overflow-hidden bg-black text-white px-6 py-10 sm:px-12">
-            <div className="albiceleste-stripes absolute inset-y-0 right-0 w-24 opacity-20" aria-hidden="true" />
-            <div className="relative">
-              <p className="text-[11px] font-black uppercase tracking-[0.25em] text-sol mb-3">{t.cultura.chant.kicker}</p>
-              <p className="font-display text-4xl sm:text-6xl tracking-wide leading-tight">
-                {t.cultura.chant.lineA} <span className="text-celeste">Nico Paz</span>!<br />
-                {t.cultura.chant.lineB}
-              </p>
-              <p className="mt-3 text-white/60 text-sm max-w-lg">{t.cultura.chant.sub}</p>
-            </div>
           </div>
         </div>
       </section>
@@ -239,7 +182,7 @@ export default async function Home({ params }) {
               </p>
               <p className="text-gray-500 text-sm leading-relaxed">
                 {t.quick.shortA}{' '}
-                <a href="#historia" className="font-bold text-celeste-dark underline underline-offset-4">{t.quick.storyLink}</a>{' '}
+                <Link href={`/${lang}/story`} className="font-bold text-celeste-dark underline underline-offset-4">{t.quick.storyLink}</Link>{' '}
                 {t.quick.shortMiddle}{' '}
                 <Link href={`/${lang}/shop`} className="font-bold text-celeste-dark underline underline-offset-4">{t.quick.shopLink}</Link>{t.quick.shortEnd}
               </p>
@@ -253,56 +196,6 @@ export default async function Home({ params }) {
               ))}
             </dl>
           </div>
-        </div>
-      </section>
-
-      {/* ——— FAQ · AEO ——— */}
-      <section id="faq" className="py-16 scroll-mt-28 bg-[#f5f8fb]" aria-labelledby="faq-title">
-        <div className="container-custom max-w-4xl">
-          <p className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.25em] text-celeste-dark mb-3">
-            <SunOfMayo className="h-6 w-6" /> {t.faq.kicker}
-          </p>
-          <h2 id="faq-title" className="font-display text-5xl tracking-wide leading-[0.95] mb-8">
-            {t.faq.titleA} <span className="text-celeste-dark">Nico Paz</span> {t.faq.titleB}
-          </h2>
-          <div className="space-y-3">
-            {t.faq.items.map((faq) => (
-              <details key={faq.q} className="group border-2 border-black bg-white open:shadow-[6px_6px_0_#75aadb]">
-                <summary className="cursor-pointer list-none px-5 py-4 font-bold flex items-center justify-between gap-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-celeste-dark">
-                  {faq.q}
-                  <span className="font-display text-2xl text-celeste-dark group-open:rotate-45 transition-transform">+</span>
-                </summary>
-                <p className="px-5 pb-5 text-sm text-gray-600 leading-relaxed">{faq.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ——— FUENTES OFICIALES · external links / E-E-A-T ——— */}
-      <section className="py-16 bg-white" aria-labelledby="sources-title">
-        <div className="container-custom">
-          <p className="text-[11px] font-black uppercase tracking-[0.25em] text-celeste-dark mb-2">{t.sources.kicker}</p>
-          <h2 id="sources-title" className="font-display text-5xl tracking-wide leading-[0.95] mb-8">
-            {t.sources.titleA} <span className="text-celeste-dark">{t.sources.titleB}</span>
-          </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {t.sources.items.map((source) => (
-              <a key={source.url} href={source.url} target="_blank" rel="noopener" className="group border-2 border-black bg-white p-5 card-hover block">
-                <span className="flex items-center justify-between gap-2 font-bold group-hover:text-celeste-dark">
-                  {source.name}
-                  <ExternalLink size={16} className="shrink-0 text-gray-400 group-hover:text-celeste-dark" />
-                </span>
-                <span className="mt-2 block text-sm text-gray-500 leading-relaxed">{source.desc}</span>
-              </a>
-            ))}
-          </div>
-          <p className="mt-6 text-sm text-gray-500">
-            {t.sources.bottomA}{' '}
-            <Link href={`/${lang}/shop`} className="font-bold text-celeste-dark underline underline-offset-4">{t.sources.shopLink}</Link>{' '}
-            {t.sources.bottomB}{' '}
-            <a href="#destacados" className="font-bold text-celeste-dark underline underline-offset-4">{t.sources.featuredLink}</a>{t.sources.bottomC}
-          </p>
         </div>
       </section>
 
