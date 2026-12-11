@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BookOpen, Coffee, Image as ImageIcon, MessageCircle, ArrowRight } from 'lucide-react';
 import ProductGrid from '@/components/ProductGrid';
+import LeadCapture from '@/components/LeadCapture';
 import ProductCard from '@/components/ProductCard';
 import SunOfMayo from '@/components/SunOfMayo';
 import { getProducts } from '@/lib/products';
@@ -196,6 +197,13 @@ export default async function Home({ params }) {
               ))}
             </dl>
           </div>
+        </div>
+      </section>
+
+      {/* ——— LEAD CAPTURE ——— */}
+      <section className="py-16 bg-white" aria-label={dict.leadGen.kicker}>
+        <div className="container-custom max-w-3xl">
+          <LeadCapture lang={lang} t={dict.leadGen} source="home-band" />
         </div>
       </section>
 

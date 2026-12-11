@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil } from 'lucide-react';
+import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil, ShoppingBag, Users, Download } from 'lucide-react';
 import AdminForm from '@/components/AdminForm';
 import PostForm from '@/components/PostForm';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -20,6 +20,8 @@ export default function AdminPage() {
   const [products, setProducts] = useState([]);
   const [posts, setPosts] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingPost, setEditingPost] = useState(null);
@@ -28,15 +30,19 @@ export default function AdminPage() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [prodRes, postRes, msgRes, cartRes] = await Promise.all([
+      const [prodRes, postRes, msgRes, ordRes, leadRes, cartRes] = await Promise.all([
         fetch('/api/products').then((r) => r.json()),
         fetch('/api/posts/manage').then((r) => r.json()),
         fetch('/api/messages').then((r) => r.json()),
+        fetch('/api/orders').then((r) => r.json()).catch(() => []),
+        fetch('/api/leads').then((r) => r.json()).catch(() => []),
         fetch('/api/cart?cartId=admin-preview').then((r) => r.json()).catch(() => ({ items: [] })),
       ]);
       setProducts(Array.isArray(prodRes) ? prodRes : []);
       setPosts(Array.isArray(postRes) ? postRes : []);
       setMessages(Array.isArray(msgRes) ? msgRes : []);
+      setOrders(Array.isArray(ordRes) ? ordRes : []);
+      setLeads(Array.isArray(leadRes) ? leadRes : []);
       const items = cartRes?.items || [];
       setCartItems(items.reduce((s, i) => s + i.quantity, 0));
       setCartValue(items.reduce((s, i) => s + i.price * i.quantity, 0));
@@ -78,6 +84,34 @@ export default function AdminPage() {
     }
   };
 
+  const handleOrderStatus = async (id, status) => {
+    const res = await fetch('/api/orders', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status }),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...updated } : o)));
+    }
+  };
+
+  const handleOrderDelete = async (id) => {
+    await fetch(`/api/orders?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    setOrders((prev) => prev.filter((o) => o.id !== id));
+  };
+
+  const exportLeadsCsv = () => {
+    const rows = [['email', 'source', 'lang', 'date'], ...leads.map((l) => [l.email, l.source, l.lang, new Date(l.createdAt).toISOString()])];
+    const csv = rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'nico-paz-leads.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handlePostDelete = async (id) => {
     await fetch(`/api/posts/${id}`, { method: 'DELETE' });
     setPosts((prev) => prev.filter((p) => p.id !== id));
@@ -95,6 +129,8 @@ export default function AdminPage() {
     { key: 'products', label: tp.tabs.products, icon: LayoutGrid },
     { key: 'posts', label: tp.tabs.posts, icon: FileText },
     { key: 'messages', label: `${tp.tabs.messages} (${messages.length})`, icon: Mail },
+    { key: 'orders', label: `${tp.orders} (${orders.length})`, icon: ShoppingBag },
+    { key: 'leads', label: `${tp.leads} (${leads.length})`, icon: Users },
   ];
 
   return (
@@ -115,7 +151,7 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-6 mb-10">
           <div className="bg-black p-6 text-white">
             <div className="flex justify-between items-start mb-4">
               <span className="text-xs text-gray-400 uppercase tracking-wider">{t.totalProducts}</span>
@@ -136,6 +172,13 @@ export default function AdminPage() {
               <Mail size={16} className="opacity-50" />
             </div>
             <div className="font-display text-4xl pt-1">{messages.length}</div>
+          </div>
+          <div className="bg-black p-6 text-white">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-xs text-gray-400 uppercase tracking-wider">{tp.leads}</span>
+              <Users size={16} className="opacity-50" />
+            </div>
+            <div className="font-display text-4xl pt-1">{leads.length}</div>
           </div>
           <div className="bg-celeste p-6 text-black border-2 border-black">
             <div className="flex justify-between items-start mb-4">
@@ -250,6 +293,90 @@ export default function AdminPage() {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {tab === 'orders' && (
+          <div>
+            <h2 className="font-display text-3xl tracking-wide mb-5">{tp.orders}</h2>
+            {orders.length === 0 ? (
+              <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tp.noOrders}</p>
+            ) : (
+              <div className="space-y-4">
+                {orders.map((o) => (
+                  <article key={o.id} className="border-2 border-black bg-white p-5 card-hover">
+                    <div className="flex flex-wrap justify-between gap-3 mb-3">
+                      <div>
+                        <p className="font-bold">{tp.orderCustomer}: {o.customer?.name || '-'} · {o.customer?.email || ''}</p>
+                        <p className="text-xs text-gray-400">{tp.orderDate}: {new Date(o.createdAt).toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')} · #{o.id.slice(0, 8)}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <label className="text-[11px] font-black uppercase tracking-wider text-gray-500" htmlFor={`os-${o.id}`}>{tp.orderStatus}</label>
+                        <select
+                          id={`os-${o.id}`}
+                          value={o.status || 'pending'}
+                          onChange={(e) => handleOrderStatus(o.id, e.target.value)}
+                          className="border-2 border-black px-2 py-1 text-sm font-bold bg-white"
+                        >
+                          {Object.entries(tp.statuses).map(([key, label]) => (
+                            <option key={key} value={key}>{label}</option>
+                          ))}
+                        </select>
+                        <button onClick={() => handleOrderDelete(o.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
+                      </div>
+                    </div>
+                    <ul className="text-sm text-gray-700 space-y-1 mb-3">
+                      {(o.items || []).map((item, idx) => (
+                        <li key={idx} className="flex justify-between gap-4">
+                          <span>{item.title} × {item.quantity}</span>
+                          <span className="font-semibold">${(Number(item.price) * item.quantity).toFixed(2)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-right font-black">{tp.orderTotal}: ${Number(o.total).toFixed(2)}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'leads' && (
+          <div>
+            <div className="flex flex-wrap justify-between items-center gap-4 mb-5">
+              <h2 className="font-display text-3xl tracking-wide">{tp.leadsTitle}</h2>
+              {leads.length > 0 && (
+                <button onClick={exportLeadsCsv} className="inline-flex items-center gap-2 btn-primary">
+                  <Download size={16} /> {tp.exportCsv}
+                </button>
+              )}
+            </div>
+            {leads.length === 0 ? (
+              <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tp.noLeads}</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse border-2 border-black">
+                  <thead>
+                    <tr className="border-b-2 border-black bg-celeste-light/40">
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tp.leadEmail}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tp.leadSource}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">Lang</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tp.leadDate}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {leads.map((l) => (
+                      <tr key={l.id} className="border-b border-black/10 hover:bg-celeste-light/20">
+                        <td className="py-3 px-4 font-medium">{l.email}</td>
+                        <td className="py-3 px-4 text-sm text-gray-600">{l.source}</td>
+                        <td className="py-3 px-4 text-sm uppercase text-gray-600">{l.lang}</td>
+                        <td className="py-3 px-4 text-sm text-gray-600">{new Date(l.createdAt).toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
 

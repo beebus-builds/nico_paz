@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { pool, initDb } from '@/lib/db';
-import { getOrders, createOrder } from '@/lib/products';
+import { getOrders, createOrder, updateOrderStatus, deleteOrder } from '@/lib/products';
+
+const STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 
 export const dynamic = 'force-dynamic';
 
@@ -28,4 +30,24 @@ export async function POST(request) {
   }
 
   return NextResponse.json(order, { status: 201 });
+}
+
+// Admin only (protected in proxy.js) — update order status.
+export async function PUT(request) {
+  const { id, status } = await request.json().catch(() => ({}));
+  if (!id || !STATUSES.includes(status)) {
+    return NextResponse.json({ error: 'Valid id and status required' }, { status: 400 });
+  }
+  const updated = await updateOrderStatus(id, status);
+  if (!updated) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+  return NextResponse.json(updated);
+}
+
+// Admin only (protected in proxy.js) — delete an order.
+export async function DELETE(request) {
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id || !(await deleteOrder(id))) {
+    return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+  }
+  return NextResponse.json({ success: true });
 }

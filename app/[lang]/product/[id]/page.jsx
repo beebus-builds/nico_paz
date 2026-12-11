@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { getProducts, getProductById } from '@/lib/products';
 import ProductCard from '@/components/ProductCard';
 import AddToCartButton from '@/components/AddToCartButton';
+import LeadCapture from '@/components/LeadCapture';
 import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
 const SITE_URL = 'https://nicopaz.com';
@@ -125,6 +126,7 @@ export default async function ProductPage({ params }) {
               <Link href={`/${lang}/culture`} className="font-bold text-celeste-dark underline underline-offset-4">{t.cultureLink}</Link>{' '}
               {t.partC}
             </p>
+            <LeadCapture lang={lang} t={dict.leadGen} source="product" variant="inline" />
           </div>
         </div>
 

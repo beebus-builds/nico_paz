@@ -14,9 +14,19 @@ export default function Footer({ lang, dict }) {
   const [done, setDone] = useState(false);
   const f = dict.footer;
 
-  const subscribe = (e) => {
+  const subscribe = async (e) => {
     e.preventDefault();
-    if (email.trim()) setDone(true);
+    if (!email.trim()) return;
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), source: 'footer', lang }),
+      });
+      if (res.ok) setDone(true);
+    } catch {
+      // keep form usable; user can retry
+    }
   };
 
   return (

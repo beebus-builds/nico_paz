@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { getPublishedPosts, getPostBySlug } from '@/lib/blog';
 import PostCard, { formatPostDate } from '@/components/PostCard';
+import LeadCapture from '@/components/LeadCapture';
 import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
 const SITE_URL = 'https://nicopaz.com';
@@ -110,6 +111,10 @@ export default async function BlogPostPage({ params }) {
           {paragraphs.map((para, i) => (
             <p key={i}>{para}</p>
           ))}
+        </div>
+
+        <div className="mt-12">
+          <LeadCapture lang={lang} t={dict.leadGen} source={`blog:${post.slug}`} variant="inline" />
         </div>
 
         <Link href={`/${lang}/blog`} className="mt-10 inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-celeste-dark hover:underline underline-offset-4">

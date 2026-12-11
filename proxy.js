@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { locales, defaultLocale, getLocaleFromHeader } from './lib/i18n/dictionaries';
 import { isAdminRequest } from './lib/auth';
 
-const ADMIN_WRITE_PREFIXES = ['/api/products', '/api/posts', '/api/messages', '/api/blob'];
+const ADMIN_WRITE_PREFIXES = ['/api/products', '/api/posts', '/api/blob'];
 
 function isAdminPath(pathname) {
   return /^\/(en|es)\/admin(\/|$)/.test(pathname);
@@ -16,10 +16,19 @@ export async function proxy(request) {
   const { pathname } = request.nextUrl;
   const method = request.method;
 
-  // --- Admin protection for API mutations + inbox ---
+  // --- Admin protection for API mutations + admin reads ---
+  // Public: POST /api/cart/*, POST /api/orders (checkout), POST /api/leads (lead capture), POST /api/contact
   const isApiMutation = method !== 'GET' && ADMIN_WRITE_PREFIXES.some((p) => pathname.startsWith(p));
-  const isAdminApiGet = pathname.startsWith('/api/messages') || pathname.startsWith('/api/posts/manage');
-  if ((isApiMutation || isAdminApiGet) && pathname !== '/api/admin/login') {
+  const isOrdersAdminWrite = pathname.startsWith('/api/orders') && ['PUT', 'PATCH', 'DELETE'].includes(method);
+  const isAdminApiGet =
+    pathname.startsWith('/api/messages') ||
+    pathname.startsWith('/api/posts/manage') ||
+    pathname.startsWith('/api/leads') ||
+    pathname.startsWith('/api/orders');
+  const needsAdmin =
+    (isApiMutation || isOrdersAdminWrite || (method === 'GET' && isAdminApiGet)) &&
+    pathname !== '/api/admin/login';
+  if (needsAdmin) {
     if (!(await isAdminRequest(request))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
