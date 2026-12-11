@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-white text-black antialiased;
+  }
+  ::selection {
+    background: #75aadb;
+    color: #0a0a0a;
+  }
+}
+
+@layer components {
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+  .btn-primary {
+    @apply bg-celeste text-black px-6 py-3 font-bold uppercase tracking-wider text-sm transition-colors hover:bg-celeste-dark hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-celeste-dark focus-visible:ring-offset-2;
+  }
+  .btn-outline {
+    @apply border border-white/70 text-white px-6 py-3 font-bold uppercase tracking-wider text-sm transition-colors hover:bg-white hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2;
+  }
+  .btn-dark-outline {
+    @apply border border-black text-black px-6 py-3 font-bold uppercase tracking-wider text-sm transition-colors hover:bg-black hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2;
+  }
+  .input-field {
+    @apply w-full border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-celeste focus:border-transparent transition-colors;
+  }
+  .card-hover {
+    @apply transition-all duration-200 hover:shadow-[6px_6px_0_#75aadb] hover:-translate-y-1;
+  }
+}
+
+@layer utilities {
+  /* Albiceleste vertical stripes (Argentina shirt) */
+  .albiceleste-stripes {
+    background-image: repeating-linear-gradient(
+      90deg,
+      #75aadb 0,
+      #75aadb 34px,
+      #ffffff 34px,
+      #ffffff 68px
+    );
+  }
+  /* Argentina flag horizontal bands */
+  .flag-bands {
+    background: linear-gradient(
+      to bottom,
+      #75aadb 0 33.4%,
+      #ffffff 33.4% 66.7%,
+      #75aadb 66.7% 100%
+    );
+  }
+  /* Fileteado porteño decorative strip */
+  .fileteado-strip {
+    background-image: repeating-linear-gradient(
+      90deg,
+      #75aadb 0 26px,
+      #f6b40e 26px 34px,
+      #d64550 34px 42px,
+      #2e9e63 42px 50px,
+      #1d3a5f 50px 58px
+    );
+  }
+  .animate-marquee {
+    animation: marquee 26s linear infinite;
+  }
+  .sun-rotate {
+    animation: sun-rotate 48s linear infinite;
+    transform-origin: center;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes sun-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .sun-rotate {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

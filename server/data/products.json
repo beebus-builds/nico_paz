@@ -1,0 +1,68 @@
+[
+  {
+    "id": "9c80a21f-2ff5-4ffd-a320-604d312889af",
+    "title": "Nico Paz Home Jersey — Argentina Edition",
+    "subtitle": "PAZ · 10",
+    "price": 89.99,
+    "image": "https://images.unsplash.com/photo-1574628011871-7bb3ed680c6b?w=600&auto=format&fit=crop&q=80",
+    "category": "Jerseys",
+    "description": "Sky blue and white striped Argentina-style jersey with PAZ 10 on the back. Breathable match fabric.",
+    "stock": 50,
+    "featured": true
+  },
+  {
+    "id": "d2df3cb0-7b3b-4f61-b9d4-a9f3e0b4ba5d",
+    "title": "Nico Paz Away Jersey",
+    "subtitle": "PAZ · 10",
+    "price": 89.99,
+    "image": "https://images.unsplash.com/photo-1615246684320-36106d263034?w=600&auto=format&fit=crop&q=80",
+    "category": "Jerseys",
+    "description": "Lightweight away kit designed for peak performance.",
+    "stock": 40,
+    "featured": false
+  },
+  {
+    "id": "c6eb44aa-425a-4cca-bf6b-44d061b74756",
+    "title": "Training Shorts",
+    "subtitle": "Performance Gear",
+    "price": 45,
+    "image": "https://images.unsplash.com/photo-1526675717239-c075ba7c32a3?w=600&auto=format&fit=crop&q=80",
+    "category": "Apparel",
+    "description": "Moisture-wicking training shorts.",
+    "stock": 100,
+    "featured": false
+  },
+  {
+    "id": "c01d5fbc-3baa-4063-9a4d-a85920840a80",
+    "title": "Fan Scarf",
+    "subtitle": "Merchandise",
+    "price": 25,
+    "image": "https://images.unsplash.com/photo-1591254361368-60c9448f89a9?w=600&auto=format&fit=crop&q=80",
+    "category": "Accessories",
+    "description": "Woven supporter scarf with team colours.",
+    "stock": 200,
+    "featured": false
+  },
+  {
+    "id": "8c8e5fc7-f67b-4852-9756-c9bc0ebe4eb4",
+    "title": "Signed Football",
+    "subtitle": "Collector's Item",
+    "price": 199,
+    "image": "https://images.unsplash.com/photo-1565542850-dab87a83e703?w=600&auto=format&fit=crop&q=80",
+    "category": "Collectibles",
+    "description": "Match ball personally signed by Nico Paz.",
+    "stock": 5,
+    "featured": true
+  },
+  {
+    "id": "401b4f32-c209-4b08-b8d9-d36638cea46a",
+    "title": "Hoodie",
+    "subtitle": "Streetwear",
+    "price": 65,
+    "image": "https://images.unsplash.com/photo-1556837718-82001299b19d?w=600&auto=format&fit=crop&q=80",
+    "category": "Apparel",
+    "description": "Premium cotton hoodie with embroidered logo.",
+    "stock": 60,
+    "featured": false
+  }
+]
