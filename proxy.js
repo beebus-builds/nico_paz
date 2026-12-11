@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { locales, defaultLocale, getLocaleFromHeader } from './lib/i18n/dictionaries';
 import { isAdminRequest } from './lib/auth';
 
-const ADMIN_WRITE_PREFIXES = ['/api/products', '/api/posts', '/api/messages'];
+const ADMIN_WRITE_PREFIXES = ['/api/products', '/api/posts', '/api/messages', '/api/blob'];
 
 function isAdminPath(pathname) {
   return /^\/(en|es)\/admin(\/|$)/.test(pathname);

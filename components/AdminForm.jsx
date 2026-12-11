@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Plus, Save } from 'lucide-react';
+import ImageUploadInput from './ImageUploadInput';
 
 const EMPTY = { title: '', subtitle: '', price: '', image: '', category: 'Jerseys', description: '', stock: '', featured: false };
 
@@ -104,6 +105,9 @@ export default function AdminForm({ onSubmit, t, initial = null }) {
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">{t.imageLabel}</label>
           <input name="image" value={form.image} onChange={handleChange} className="input-field" placeholder="/images/... or https://..." />
+          <div className="mt-2">
+            <ImageUploadInput labels={t} onUploaded={(url) => setForm((prev) => ({ ...prev, image: url }))} />
+          </div>
         </div>
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">{t.descLabel}</label>

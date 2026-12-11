@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { Plus, Save } from 'lucide-react';
+import ImageUploadInput from './ImageUploadInput';
 
 const EMPTY = {
   titleEn: '', titleEs: '', excerptEn: '', excerptEs: '', bodyEn: '', bodyEs: '',
-  category: 'Team', image: '', slug: '', publishedAt: new Date().toISOString().slice(0, 10), featured: false,
+  category: 'Team', image: '', slug: '', publishedAt: new Date().toISOString().slice(0, 16), featured: false, status: 'published',
 };
 
 export default function PostForm({ t, initial = null, onSubmit }) {
@@ -16,8 +17,9 @@ export default function PostForm({ t, initial = null, onSubmit }) {
           excerptEn: initial.excerpt?.en || '', excerptEs: initial.excerpt?.es || '',
           bodyEn: initial.body?.en || '', bodyEs: initial.body?.es || '',
           category: initial.category || 'Team', image: initial.image || '', slug: initial.slug || '',
-          publishedAt: initial.publishedAt || new Date().toISOString().slice(0, 10),
+          publishedAt: (initial.publishedAt || new Date().toISOString()).slice(0, 16),
           featured: initial.featured === true,
+          status: initial.status || 'published',
         }
       : EMPTY
   );
@@ -39,9 +41,9 @@ export default function PostForm({ t, initial = null, onSubmit }) {
       category: form.category,
       image: form.image,
       slug: form.slug,
-      publishedAt: form.publishedAt,
+      publishedAt: form.publishedAt ? new Date(form.publishedAt).toISOString() : undefined,
       featured: form.featured,
-      status: 'published',
+      status: form.status,
     };
     try {
       const res = await fetch(isEdit ? `/api/posts/${initial.id}` : '/api/posts', {
@@ -105,13 +107,21 @@ export default function PostForm({ t, initial = null, onSubmit }) {
               <option>Community</option>
             </select>
           </div>
-          {field(t.date, 'publishedAt', form.publishedAt, { type: 'date' })}
+          {field(t.date, 'publishedAt', form.publishedAt, { type: 'datetime-local' })}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1" htmlFor="pf-status">{t.status}</label>
+            <select id="pf-status" name="status" value={form.status} onChange={handleChange} className="input-field">
+              <option value="published">{t.statusPublish}</option>
+              <option value="draft">{t.statusDraft}</option>
+            </select>
+          </div>
           <div className="flex items-center gap-2 self-end pb-2">
             <input id="pf-featured" name="featured" type="checkbox" checked={form.featured} onChange={handleChange} className="rounded-none border-black/30 text-black focus:ring-black" />
             <label className="text-sm font-medium" htmlFor="pf-featured">{t.featured}</label>
           </div>
         </div>
         {field(t.imageUrl, 'image', form.image, { placeholder: '/images/nico-paz-hero.jpg' })}
+        <ImageUploadInput labels={t} onUploaded={(url) => setForm((prev) => ({ ...prev, image: url }))} />
         {field(t.slug, 'slug', form.slug, { placeholder: 'my-post-slug' })}
         <button type="submit" className="btn-primary inline-flex items-center gap-2">
           {isEdit ? <Save size={17} /> : <Plus size={18} />}

@@ -234,7 +234,7 @@ export default function AdminPage() {
                           <td className="py-3 px-4 text-sm text-gray-600">{p.publishedAt}</td>
                           <td className="py-3 px-4">
                             <span className={`text-[10px] font-black uppercase tracking-wider border border-black px-2 py-0.5 ${p.status === 'draft' ? 'bg-gray-200' : 'bg-celeste'}`}>
-                              {p.status === 'draft' ? tp.draft : tp.published}
+                              {p.status === 'draft' ? tp.draft : new Date(p.publishedAt) > new Date() ? tp.scheduled : tp.published}
                             </span>
                           </td>
                           <td className="py-4 px-4 text-right whitespace-nowrap">
