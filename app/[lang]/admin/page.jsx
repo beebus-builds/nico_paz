@@ -1,123 +1,279 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useCart } from '@/context/CartContext';
-import AdminForm from '@/components/AdminForm';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { Plus, LayoutGrid, DollarSign } from 'lucide-react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil } from 'lucide-react';
+import AdminForm from '@/components/AdminForm';
+import PostForm from '@/components/PostForm';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
-export default function Admin() {
-  const { lang: langParam } = useParams();
-  const lang = langParam === 'en' ? 'en' : 'es';
+export default function AdminPage() {
+  const params = useParams();
+  const lang = params.lang === 'en' ? 'en' : 'es';
+  const router = useRouter();
   const dict = getDictionary(lang);
   const t = dict.admin;
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const { itemCount, subtotal } = useCart();
+  const tp = dict.adminPosts;
 
-  useEffect(() => {
-    fetch('/api/products')
-      .then((r) => r.json())
-      .then((data) => {
-        setProducts(data);
-        setLoading(false);
-      });
+  const [tab, setTab] = useState('products');
+  const [products, setProducts] = useState([]);
+  const [posts, setPosts] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [editingPost, setEditingPost] = useState(null);
+  const [cartItems, setCartItems] = useState(0);
+  const [cartValue, setCartValue] = useState(0);
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [prodRes, postRes, msgRes, cartRes] = await Promise.all([
+        fetch('/api/products').then((r) => r.json()),
+        fetch('/api/posts/manage').then((r) => r.json()),
+        fetch('/api/messages').then((r) => r.json()),
+        fetch('/api/cart?cartId=admin-preview').then((r) => r.json()).catch(() => ({ items: [] })),
+      ]);
+      setProducts(Array.isArray(prodRes) ? prodRes : []);
+      setPosts(Array.isArray(postRes) ? postRes : []);
+      setMessages(Array.isArray(msgRes) ? msgRes : []);
+      const items = cartRes?.items || [];
+      setCartItems(items.reduce((s, i) => s + i.quantity, 0));
+      setCartValue(items.reduce((s, i) => s + i.price * i.quantity, 0));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleDelete = async (id) => {
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const handleLogout = async () => {
+    await fetch('/api/admin/logout', { method: 'POST' });
+    router.push(`/${lang}/admin/login`);
+    router.refresh();
+  };
+
+  const handleProductSaved = (data, isEdit) => {
+    if (isEdit) {
+      setProducts((prev) => prev.map((p) => (p.id === data.id ? data : p)));
+      setEditingProduct(null);
+    } else {
+      setProducts((prev) => [...prev, data]);
+    }
+  };
+
+  const handleProductDelete = async (id) => {
     await fetch(`/api/products/${id}`, { method: 'DELETE' });
     setProducts((prev) => prev.filter((p) => p.id !== id));
   };
 
-  const handleProductCreated = (newProduct) => {
-    setProducts(prev => [...prev, newProduct]);
+  const handlePostSaved = (data, isEdit) => {
+    if (isEdit) {
+      setPosts((prev) => prev.map((p) => (p.id === data.id ? data : p)));
+      setEditingPost(null);
+    } else {
+      setPosts((prev) => [data, ...prev]);
+    }
   };
 
-  if (loading) return (
-    <div className="container-custom py-20 text-center">
-      <p className="text-gray-500">{t.loading}</p>
-    </div>
-  );
+  const handlePostDelete = async (id) => {
+    await fetch(`/api/posts/${id}`, { method: 'DELETE' });
+    setPosts((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  if (loading) {
+    return (
+      <div className="container-custom pt-40 pb-20 text-center">
+        <p className="text-gray-500">{t.loading}</p>
+      </div>
+    );
+  }
+
+  const tabs = [
+    { key: 'products', label: tp.tabs.products, icon: LayoutGrid },
+    { key: 'posts', label: tp.tabs.posts, icon: FileText },
+    { key: 'messages', label: `${tp.tabs.messages} (${messages.length})`, icon: Mail },
+  ];
 
   return (
-    <section className="pt-32 pb-12">
+    <section className="pt-36 pb-16">
       <div className="container-custom">
-        <div className="flex justify-between items-end mb-10">
+        <div className="flex flex-wrap justify-between items-end gap-4 mb-10">
           <div>
-            <h2 className="text-3xl font-bold tracking-tighter mb-1">{t.title}</h2>
+            <h1 className="font-display text-5xl tracking-wide mb-1">{t.title}</h1>
             <p className="text-gray-500 text-sm uppercase tracking-wider">{t.sub}</p>
           </div>
-          <Link href={`/${lang}`} className="text-sm font-medium text-gray-600 hover:text-black transition-colors">
-            {t.back}
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href={`/${lang}`} className="text-sm font-medium text-gray-600 hover:text-celeste-dark transition-colors">
+              {t.back}
+            </Link>
+            <button onClick={handleLogout} className="inline-flex items-center gap-2 text-sm font-bold border-2 border-black px-3 py-1.5 hover:bg-black hover:text-white transition-colors">
+              <LogOut size={15} /> {tp.logout}
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-6 mb-10">
-          <div className="bg-black p-6 rounded-none text-white">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+          <div className="bg-black p-6 text-white">
             <div className="flex justify-between items-start mb-4">
               <span className="text-xs text-gray-400 uppercase tracking-wider">{t.totalProducts}</span>
               <Plus size={16} className="opacity-50" />
             </div>
-            <div className="text-3xl font-bold">{products.length}</div>
+            <div className="font-display text-4xl pt-1">{products.length}</div>
           </div>
-          <div className="bg-black p-6 rounded-none text-white">
+          <div className="bg-black p-6 text-white">
             <div className="flex justify-between items-start mb-4">
-              <span className="text-xs text-gray-400 uppercase tracking-wider">{t.cartItems}</span>
-              <LayoutGrid size={16} className="opacity-50" />
+              <span className="text-xs text-gray-400 uppercase tracking-wider">{tp.allPosts}</span>
+              <FileText size={16} className="opacity-50" />
             </div>
-            <div className="text-3xl font-bold">{itemCount}</div>
+            <div className="font-display text-4xl pt-1">{posts.length}</div>
           </div>
-          <div className="bg-black p-6 rounded-none text-white">
+          <div className="bg-black p-6 text-white">
             <div className="flex justify-between items-start mb-4">
-              <span className="text-xs text-gray-400 uppercase tracking-wider">{t.cartValue}</span>
+              <span className="text-xs text-gray-400 uppercase tracking-wider">{tp.messagesTitle}</span>
+              <Mail size={16} className="opacity-50" />
+            </div>
+            <div className="font-display text-4xl pt-1">{messages.length}</div>
+          </div>
+          <div className="bg-celeste p-6 text-black border-2 border-black">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-xs uppercase tracking-wider font-bold">{t.cartValue}</span>
               <DollarSign size={16} className="opacity-50" />
             </div>
-            <div className="text-3xl font-bold">${subtotal.toFixed(2)}</div>
+            <div className="font-display text-4xl pt-1">${cartValue.toFixed(2)}</div>
+            <p className="text-[11px] uppercase tracking-wider mt-1">{t.cartItems}: {cartItems}</p>
           </div>
         </div>
 
-        <AdminForm onSubmit={handleProductCreated} t={dict.adminForm} />
-
-        <div className="mt-12">
-          <h3 className="text-xl font-bold mb-6">{t.catalog}</h3>
-          {products.length === 0 ? (
-            <p className="text-gray-500">{t.noProducts}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse border border-black/10">
-                <thead>
-                  <tr className="border-b border-black/10 bg-black/5">
-                    <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-500">{t.image}</th>
-                    <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-500">{t.productTitle}</th>
-                    <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-500">{t.category}</th>
-                    <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-500 text-right">{t.price}</th>
-                    <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-500 text-right">{t.stock}</th>
-                    <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-500 text-right">{t.actions}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.map((p) => (
-                    <tr key={p.id} className="border-b border-black/10 hover:bg-black/5 transition-colors">
-                      <td className="py-4 px-4">
-                        <img src={p.image} alt={p.title} className="w-12 h-12 object-cover rounded-none border border-black/10" />
-                      </td>
-                      <td className="py-4 px-4 font-medium">{p.title}</td>
-                      <td className="py-4 px-4 text-sm text-gray-600">{p.category}</td>
-                      <td className="py-4 px-4 text-sm font-bold text-right">$ {p.price.toFixed(2)}</td>
-                      <td className="py-4 px-4 text-sm text-right">{p.stock}</td>
-                      <td className="py-4 px-4 text-right">
-                        <button className="text-xs text-black/60 hover:text-black underline decoration-gray-300 decoration-1 underline-offset-2 mr-3">{t.edit}</button>
-                        <button onClick={() => handleDelete(p.id)} className="text-xs text-red-600 hover:text-red-800 underline decoration-red-200 decoration-1 underline-offset-2">{t.delete}</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+        <div className="flex flex-wrap gap-2 mb-10" role="tablist" aria-label="Admin">
+          {tabs.map((item) => (
+            <button
+              key={item.key}
+              role="tab"
+              aria-selected={tab === item.key}
+              onClick={() => setTab(item.key)}
+              className={`inline-flex items-center gap-2 px-4 py-2 border-2 border-black font-display text-lg tracking-wide transition-colors ${
+                tab === item.key ? 'bg-black text-white' : 'bg-white text-black hover:bg-celeste-light'
+              }`}
+            >
+              <item.icon size={17} /> {item.label}
+            </button>
+          ))}
         </div>
+
+        {tab === 'products' && (
+          <div className="space-y-12">
+            <AdminForm key={editingProduct?.id || 'new-product'} onSubmit={handleProductSaved} t={dict.adminForm} initial={editingProduct} />
+            <div>
+              <h2 className="font-display text-3xl tracking-wide mb-5">{t.catalog}</h2>
+              {products.length === 0 ? (
+                <p className="text-gray-500">{t.noProducts}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse border-2 border-black">
+                    <thead>
+                      <tr className="border-b-2 border-black bg-celeste-light/40">
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{t.image}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{t.productTitle}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{t.category}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.price}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.stock}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {products.map((p) => (
+                        <tr key={p.id} className="border-b border-black/10 hover:bg-celeste-light/20 transition-colors">
+                          <td className="py-3 px-4"><img src={p.image} alt={p.title} className="w-12 h-12 object-cover border border-black/20" /></td>
+                          <td className="py-3 px-4 font-medium">{p.title}</td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{p.category}</td>
+                          <td className="py-3 px-4 text-sm font-bold text-right">$ {Number(p.price).toFixed(2)}</td>
+                          <td className="py-3 px-4 text-sm text-right">{p.stock}</td>
+                          <td className="py-4 px-4 text-right whitespace-nowrap">
+                            <button onClick={() => setEditingProduct(p)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              <Pencil size={12} /> {t.edit}
+                            </button>
+                            <button onClick={() => handleProductDelete(p.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'posts' && (
+          <div className="space-y-12">
+            <PostForm key={editingPost?.id || 'new-post'} t={tp} initial={editingPost} onSubmit={handlePostSaved} />
+            <div>
+              <h2 className="font-display text-3xl tracking-wide mb-5">{tp.allPosts}</h2>
+              {posts.length === 0 ? (
+                <p className="text-gray-500">{tp.noPosts}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse border-2 border-black">
+                    <thead>
+                      <tr className="border-b-2 border-black bg-celeste-light/40">
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{t.productTitle}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{t.category}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tp.date}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tp.status}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {posts.map((p) => (
+                        <tr key={p.id} className="border-b border-black/10 hover:bg-celeste-light/20 transition-colors">
+                          <td className="py-3 px-4 font-medium">{p.title?.[lang] || p.title?.en}</td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{p.category}</td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{p.publishedAt}</td>
+                          <td className="py-3 px-4">
+                            <span className={`text-[10px] font-black uppercase tracking-wider border border-black px-2 py-0.5 ${p.status === 'draft' ? 'bg-gray-200' : 'bg-celeste'}`}>
+                              {p.status === 'draft' ? tp.draft : tp.published}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-right whitespace-nowrap">
+                            <button onClick={() => setEditingPost(p)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              <Pencil size={12} /> {t.edit}
+                            </button>
+                            <button onClick={() => handlePostDelete(p.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'messages' && (
+          <div>
+            <h2 className="font-display text-3xl tracking-wide mb-5">{tp.messagesTitle}</h2>
+            {messages.length === 0 ? (
+              <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tp.noMessages}</p>
+            ) : (
+              <div className="space-y-4">
+                {messages.map((m) => (
+                  <article key={m.id} className="border-2 border-black bg-white p-5 card-hover">
+                    <div className="flex flex-wrap justify-between gap-2 mb-2">
+                      <p className="font-bold">{m.subject}</p>
+                      <p className="text-xs text-gray-400">{tp.received}: {new Date(m.createdAt).toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')}</p>
+                    </div>
+                    <p className="text-sm text-gray-500 mb-3">{tp.messageFrom}: {m.name} · {m.email}</p>
+                    <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{m.message}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

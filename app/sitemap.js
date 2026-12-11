@@ -8,6 +8,8 @@ const PAGES = [
   { path: '/culture', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/gallery', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/faq', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/blog', changeFrequency: 'daily', priority: 0.8 },
+  { path: '/contact', changeFrequency: 'monthly', priority: 0.6 },
 ];
 
 export default function sitemap() {
