@@ -1,39 +1,146 @@
+<div align="center">
+
 # Nico Paz — Tienda Oficial · Official Store
 
-Official store of **Nico Paz**, Argentine footballer (attacking midfielder, No. 10).
-Built with **Next.js 16 (App Router)** — frontend *and* backend (Route Handlers) in one app.
-Cart persists in **Neon PostgreSQL**; product catalog stored in `data/products.json`.
+**The official store of Nicolás "Nico" Paz — Argentina's No. 10 playmaker.**
+_Jerseys, training gear, signed collectibles and Argentine culture, in English & Español._ 🇦🇷
 
-## Stack
+[![Live Site](https://img.shields.io/badge/🌐_Live_Site-nico--paz.vercel.app-75AADB?style=for-the-badge)](https://nico-paz-bibash-poudel-s-projects.vercel.app)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-black?style=for-the-badge&logo=nextdotjs)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev)
+[![PostgreSQL](https://img.shields.io/badge/Neon_PostgreSQL-00E5FF?style=for-the-badge&logo=postgresql)](https://neon.tech)
+[![Tailwind](https://img.shields.io/badge/Tailwind_CSS-3-38BDF8?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
+[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com)
 
-- **Next.js 16.5** (React 19, Turbopack) — pages, metadata/SEO, `sitemap.js`, `robots.js`
-- **API Route Handlers** (`app/api/*`) — products CRUD, cart (Neon `pg`), orders
-- **Tailwind CSS 3** — celeste/blanco Argentine identity, Sol de Mayo, fileteado porteño
-- **SEO/AEO/GEO** — canonicals, OG/Twitter, Person/WebSite/Store/Product/FAQ/Breadcrumb JSON-LD, `public/llms.txt`
+**[Visit the store →](https://nico-paz-bibash-poudel-s-projects.vercel.app)** · [Story](https://nico-paz-bibash-poudel-s-projects.vercel.app/en/story) · [Culture](https://nico-paz-bibash-poudel-s-projects.vercel.app/en/culture) · [Blog](https://nico-paz-bibash-poudel-s-projects.vercel.app/en/blog) · [Gallery](https://nico-paz-bibash-poudel-s-projects.vercel.app/en/gallery)
 
-## Run locally
+</div>
+
+---
+
+> _"Ponerse la celeste y blanca no se explica, se siente."_
+> _Wearing the sky blue and white can't be explained — it has to be felt._
+
+## ✨ Features
+
+### Storefront
+- **Multi-page, bilingual site** — every page in **English (`/en`) and Español (`/es`)** with a navbar language switcher and browser-language redirect
+- **Full ecommerce** — catalog with category filters, product pages, cart, checkout (mock payment), order confirmation
+- **Real-time delivery location** — customers drop their GPS pin at checkout (Geolocation API + live Google Maps embed, **no API key**), address auto-fills via reverse geocoding
+- **Lead generation** — newsletter capture in the footer, homepage band, blog posts and product pages, plus shareable redirect links (`/jersey`, `/camiseta`, `/ofertas`…)
+- **Floating WhatsApp button** — topic-based chat panel (orders, sizing, signed items, sponsorship, press…) that deep-links to the team's WhatsApp with a pre-written message
+
+### Pages
+| Page | What it is |
+|---|---|
+| 🏠 Home | Hero, explore hub, featured products, quick-answer facts, shop |
+| 📖 Story | Career timeline — Tenerife → Real Madrid → La Albiceleste → Serie A |
+| 🎭 Culture | Mate, asado, tango & fútbol — the Argentine way |
+| 🖼️ Gallery | Real Nico Paz photos (2026 World Cup) |
+| 📰 Blog & News | Team stories with scheduled/draft publishing |
+| ❓ FAQ | Bilingual Q&A with FAQ schema |
+| ✉️ Contact | Form that lands in the admin inbox (+ optional email alerts) |
+
+### Admin backend (`/admin`) 🔐
+Password-protected management dashboard for Nico Paz's team:
+- **Products** — create / edit / delete with **image upload to Vercel Blob**
+- **Blog Posts** — bilingual editor, drafts & scheduled publishing, featured posts
+- **Messages** — contact-form inbox
+- **Orders** — full order list with status workflow (Pending → Confirmed → Shipped → Delivered)
+- **Leads** — captured emails with one-click **CSV export**
+
+### SEO · AEO · GEO
+- Per-locale metadata, canonicals & **hreflang** (en/es/x-default)
+- Schema.org JSON-LD: `Person`, `OnlineStore`, `Product`, `BlogPosting`, `FAQPage`, `BreadcrumbList`
+- Auto-generated `sitemap.xml` + `robots.txt`, AI-ready `llms.txt`
+- SSG product/blog pages with `generateStaticParams` + `generateMetadata`
+
+## 🧱 Stack
+
+| Layer | Tech |
+|---|---|
+| Framework | **Next.js 16.5** (App Router, React 19, Turbopack) |
+| Backend | Next.js Route Handlers (`app/api/*`) — no separate server |
+| Database | **Neon PostgreSQL** (`pg`) — products, posts, orders, messages, leads, carts |
+| Styling | Tailwind CSS 3 — celeste/blanco identity, Sol de Mayo, fileteado porteño |
+| Images | Vercel Blob uploads + Wikimedia Commons photography |
+| Email | Gmail SMTP via nodemailer (App Password) |
+| Hosting | Vercel (GitHub-connected, auto-deploys on push) |
+
+## 🚀 Run locally
 
 ```bash
 npm install
-npm run dev     # http://localhost:3000
+npm run dev        # http://localhost:3000 (redirects to /en or /es)
 ```
 
-Requires `.env` with your Neon connection string:
+Create a `.env` file:
+
+```env
+DATABASE_URL=postgresql://user:pass@host/db?sslmode=require   # Neon connection string
+ADMIN_PASSWORD=change-me                                    # admin dashboard password
+NEXT_PUBLIC_WHATSAPP_NUMBER=5491123456789                   # manager WhatsApp (digits only)
+
+# Optional — activates contact email notifications:
+GMAIL_USER=your.store@gmail.com
+GMAIL_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx                      # Google App Password
+CONTACT_NOTIFY_EMAIL=you@example.com
+```
+
+Database migrations (idempotent):
+
+```bash
+npm run db:migrate
+```
+
+## 🗂️ Project structure
 
 ```
-DATABASE_URL=postgresql://...@...neon.tech/neondb?sslmode=require
+app/
+├── [lang]/                 # localized routes (en/es)
+│   ├── page.jsx            # home
+│   ├── story/ culture/ faq/ gallery/ blog/ contact/
+│   ├── shop/ product/[id]/
+│   ├── cart/ checkout/ admin/ (+ login)
+│   └── layout.jsx          # root layout per locale (metadata, fonts, schema)
+├── api/                    # backend route handlers
+│   ├── products/ posts/ orders/ cart/ leads/ contact/ messages/ blob/ admin/
+├── sitemap.js · robots.js
+lib/
+├── db.js                   # Neon pool + relational schema
+├── products.js · blog.js · messages.js · leads.js
+├── auth.js                 # admin cookie auth
+├── email.js                # Gmail SMTP notifications
+└── i18n/dictionaries.js    # every string, EN + ES
+components/                 # Navbar, Footer, WhatsAppButton, forms…
+data/                       # seed catalog & posts (imported into Neon on first run)
+public/images/              # player & product photography (credited in footer)
 ```
 
-## Routes
+## 🗄️ Data model (Neon)
 
-| Route | Page |
-|---|---|
-| `/` | Home (hero, history timeline, culture, FAQ, shop) |
-| `/shop` | Full catalog |
-| `/product/[id]` | Product detail (SSG + Product/Breadcrumb schema) |
-| `/cart` · `/checkout` | Cart (DB-backed) · checkout |
-| `/admin` | Product management |
-| `/api/*` | Backend route handlers |
-| `/sitemap.xml` · `/robots.txt` | Generated by Next metadata files |
+`products` · `posts` (EN/ES title/excerpt/body, status, publish date) · `orders` (items + customer incl. GPS location as JSONB) · `messages` · `leads` · `carts` + `cart_items`
 
-Real player photos: Wikimedia Commons, Bryan Berlin / WikiPortraits, CC BY-SA 4.0 (attribution on-site).
+## 📸 Photo credits
+
+Real photography, freely licensed via **Wikimedia Commons** (full attribution in the site footer):
+
+- **Nico Paz match photos** — Bryan Berlin / WikiPortraits, CC BY-SA 4.0
+- **Home jersey** — Ministerio de Cultura de la Nación, CC BY-SA 2.0
+- **Away jersey (2026 alternate kit)** — Fernando Martello, CC BY-SA 4.0
+- **Training action** — mlsz.hu, Attribution
+- **Match ball** — Daniel Lobo, CC BY 2.0
+
+## 🌐 Deploy
+
+Push to `main` → Vercel auto-builds. Required env vars on Vercel: `DATABASE_URL`, `ADMIN_PASSWORD`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `BLOB_READ_WRITE_TOKEN` (auto-provisioned when the Blob store is linked).
+
+---
+
+<div align="center">
+
+**¡Vamos Argentina! · ¡Vamos Paz!** 🇦🇷
+
+Built with Next.js 16 + Neon PostgreSQL — _codeado con pasión, de Argentina para el mundo._
+
+</div>
