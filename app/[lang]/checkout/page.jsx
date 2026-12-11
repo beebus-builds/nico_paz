@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
-import { CreditCard, Mail, Home } from 'lucide-react';
+import { CreditCard, Mail, Home, MapPin, LocateFixed, Loader2, CheckCircle2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
@@ -13,6 +13,8 @@ export default function Checkout() {
   const t = getDictionary(lang).checkout;
   const { items, subtotal, clearCart, cartId } = useCart();
   const [step, setStep] = useState(1);
+  const [locStatus, setLocStatus] = useState('idle'); // idle | locating | found | error
+  const [coords, setCoords] = useState(null);
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -43,11 +45,45 @@ export default function Checkout() {
     setStep(2);
   };
 
+  const handleUseLocation = () => {
+    if (!navigator.geolocation) {
+      setLocStatus('error');
+      return;
+    }
+    setLocStatus('locating');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        setCoords({ latitude, longitude, accuracy });
+        setLocStatus('found');
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=${lang}`
+          );
+          const data = await res.json();
+          const a = data.address || {};
+          const street = [a.road, a.house_number].filter(Boolean).join(' ');
+          setForm((prev) => ({
+            ...prev,
+            address: street || data.display_name?.split(',').slice(0, 2).join(', ') || prev.address,
+            city: a.city || a.town || a.village || a.state || prev.city,
+            zip: a.postcode || prev.zip,
+          }));
+        } catch {
+          // Reverse geocoding is best-effort — coords still saved with the order.
+        }
+      },
+      () => setLocStatus('error'),
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  };
+
   const handlePlaceOrder = async () => {
     const order = {
       items,
       customer: {
         ...form,
+        ...(coords ? { location: { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy } } : {}),
         total: subtotal,
       },
       total: subtotal,
@@ -156,6 +192,37 @@ export default function Checkout() {
                       className="input-field"
                       placeholder="+1 234 567 8900"
                     />
+                  </div>
+                  <div className="border-2 border-dashed border-celeste-dark bg-celeste-light/20 p-4">
+                    <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-celeste-deep mb-3">
+                      <MapPin size={15} /> {t.locationTitle}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleUseLocation}
+                      disabled={locStatus === 'locating'}
+                      className="inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2.5 text-xs font-black uppercase tracking-wider hover:bg-celeste transition-colors disabled:opacity-60"
+                    >
+                      {locStatus === 'locating' ? <Loader2 size={16} className="animate-spin" /> : <LocateFixed size={16} />}
+                      {locStatus === 'locating' ? t.locating : t.useMyLocation}
+                    </button>
+                    {locStatus === 'found' && coords && (
+                      <p className="mt-3 inline-flex items-center gap-2 font-semibold text-celeste-deep">
+                        <CheckCircle2 size={17} /> {t.locationFound} · {coords.latitude.toFixed(5)}, {coords.longitude.toFixed(5)} (±{Math.round(coords.accuracy)}m)
+                      </p>
+                    )}
+                    {locStatus === 'error' && (
+                      <p className="mt-3 text-sm font-semibold text-red-600">{t.locationError}</p>
+                    )}
+                    {coords && (
+                      <iframe
+                        title="Delivery location map"
+                        src={`https://maps.google.com/maps?q=${coords.latitude},${coords.longitude}&z=16&output=embed`}
+                        className="mt-3 w-full h-56 border-2 border-black"
+                        loading="lazy"
+                      />
+                    )}
+                    <p className="mt-2 text-[11px] text-gray-500">{t.locationHint}</p>
                   </div>
                   <button type="submit" className="w-full py-4 btn-primary">
                     {t.toPayment}

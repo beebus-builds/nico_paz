@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil, ShoppingBag, Users, Download } from 'lucide-react';
+import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil, ShoppingBag, Users, Download, MapPin } from 'lucide-react';
 import AdminForm from '@/components/AdminForm';
 import PostForm from '@/components/PostForm';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -308,6 +308,22 @@ export default function AdminPage() {
                     <div className="flex flex-wrap justify-between gap-3 mb-3">
                       <div>
                         <p className="font-bold">{tp.orderCustomer}: {o.customer?.name || '-'} · {o.customer?.email || ''}</p>
+                        {o.customer?.location && (
+                          <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-celeste-dark">
+                            <MapPin size={14} />
+                            {Number(o.customer.location.lat).toFixed(5)}, {Number(o.customer.location.lng).toFixed(5)}
+                            {o.customer.location.accuracy ? ` (±${Math.round(o.customer.location.accuracy)}m)` : ''}
+                            {' · '}
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${o.customer.location.lat},${o.customer.location.lng}`}
+                              target="_blank"
+                              rel="noopener"
+                              className="underline underline-offset-4 hover:text-black"
+                            >
+                              {tp.viewOnMap}
+                            </a>
+                          </p>
+                        )}
                         <p className="text-xs text-gray-400">{tp.orderDate}: {new Date(o.createdAt).toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')} · #{o.id.slice(0, 8)}</p>
                       </div>
                       <div className="flex items-center gap-3">
