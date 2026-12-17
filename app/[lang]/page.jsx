@@ -110,8 +110,8 @@ export default async function Home({ params }) {
 
       <Ticker t={t} />
 
-      {/* ——— DÍA DE PARTIDO · countdown + matchday discount ——— */}
-      <MatchDaySection lang={lang} t={dict.match} />
+      {/* ——— DÍA DE PARTIDO · countdown + matchday discount + predictions ——— */}
+      <MatchDaySection lang={lang} t={dict.match} predictions={dict.predictions} />
 
       {/* ——— EXPLORAR · multipage hub ——— */}
       <section className="py-20 bg-[#f5f8fb]" aria-labelledby="explore-title">

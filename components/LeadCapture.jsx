@@ -16,10 +16,12 @@ export default function LeadCapture({ lang, t, source = 'site', variant = 'band'
     }
     setStatus('sending');
     try {
+      let ref = null;
+      try { ref = localStorage.getItem('np_ref'); } catch { /* ignore */ }
       const res = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), source, lang }),
+        body: JSON.stringify({ email: email.trim(), source, lang, ...(ref ? { ref } : {}) }),
       });
       if (!res.ok) throw new Error('lead failed');
       setStatus('sent');

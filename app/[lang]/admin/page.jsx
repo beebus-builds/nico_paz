@@ -3,11 +3,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil, ShoppingBag, Users, Download, MapPin, CalendarDays, BadgeCheck, Copy, Check, ExternalLink, BellRing } from 'lucide-react';
+import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil, ShoppingBag, Users, Download, MapPin, CalendarDays, BadgeCheck, Copy, Check, ExternalLink, BellRing, Gift, Package, Zap, Send, Target, Camera, ThumbsUp, ThumbsDown, BarChart3 } from 'lucide-react';
 import AdminForm from '@/components/AdminForm';
 import PostForm from '@/components/PostForm';
 import MatchForm from '@/components/MatchForm';
 import CertForm from '@/components/CertForm';
+import BundleForm from '@/components/BundleForm';
+import DropForm from '@/components/DropForm';
+import AdminAnalytics from '@/components/AdminAnalytics';
 import { formatPersonalization } from '@/lib/personalization';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
@@ -20,6 +23,10 @@ export default function AdminPage() {
   const tp = dict.adminPosts;
   const tm = dict.adminMatches;
   const tc = dict.adminCerts;
+  const tg = dict.adminGiftCards;
+  const tb = dict.adminBundles;
+  const tz = dict.adminDrops;
+  const tf = dict.adminFanPhotos;
 
   const [tab, setTab] = useState('products');
   const [products, setProducts] = useState([]);
@@ -30,6 +37,14 @@ export default function AdminPage() {
   const [matches, setMatches] = useState([]);
   const [certs, setCerts] = useState([]);
   const [restockAlerts, setRestockAlerts] = useState([]);
+  const [giftCards, setGiftCards] = useState([]);
+  const [bundles, setBundles] = useState([]);
+  const [editingBundle, setEditingBundle] = useState(null);
+  const [drops, setDrops] = useState([]);
+  const [editingDrop, setEditingDrop] = useState(null);
+  const [fanPhotos, setFanPhotos] = useState([]);
+  const [notifyingDrop, setNotifyingDrop] = useState(null);
+  const [dropNotifyMsg, setDropNotifyMsg] = useState('');
   const [copiedCert, setCopiedCert] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -40,7 +55,7 @@ export default function AdminPage() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [prodRes, postRes, msgRes, ordRes, leadRes, matchRes, certRes, restockRes, cartRes] = await Promise.all([
+      const [prodRes, postRes, msgRes, ordRes, leadRes, matchRes, certRes, restockRes, giftRes, bundleRes, dropRes, photoRes, cartRes] = await Promise.all([
         fetch('/api/products').then((r) => r.json()),
         fetch('/api/posts/manage').then((r) => r.json()),
         fetch('/api/messages').then((r) => r.json()),
@@ -49,6 +64,10 @@ export default function AdminPage() {
         fetch('/api/matches').then((r) => r.json()).catch(() => []),
         fetch('/api/certificates/manage').then((r) => r.json()).catch(() => []),
         fetch('/api/restock').then((r) => r.json()).catch(() => []),
+        fetch('/api/gift-cards/manage').then((r) => r.json()).catch(() => []),
+        fetch('/api/bundles?all=true').then((r) => r.json()).catch(() => []),
+        fetch('/api/drops').then((r) => r.json()).catch(() => []),
+        fetch('/api/fan-photos/manage').then((r) => r.json()).catch(() => []),
         fetch('/api/cart?cartId=admin-preview').then((r) => r.json()).catch(() => ({ items: [] })),
       ]);
       setProducts(Array.isArray(prodRes) ? prodRes : []);
@@ -59,6 +78,10 @@ export default function AdminPage() {
       setMatches(Array.isArray(matchRes) ? matchRes : []);
       setCerts(Array.isArray(certRes) ? certRes : []);
       setRestockAlerts(Array.isArray(restockRes) ? restockRes : []);
+      setGiftCards(Array.isArray(giftRes) ? giftRes : []);
+      setBundles(Array.isArray(bundleRes) ? bundleRes : []);
+      setDrops(Array.isArray(dropRes) ? dropRes : []);
+      setFanPhotos(Array.isArray(photoRes) ? photoRes : []);
       const items = cartRes?.items || [];
       setCartItems(items.reduce((s, i) => s + i.quantity, 0));
       setCartValue(items.reduce((s, i) => s + i.price * i.quantity, 0));
@@ -169,6 +192,108 @@ export default function AdminPage() {
     setCerts((prev) => prev.filter((c) => c.id !== id));
   };
 
+  const handleGiftCardVoid = async (id, voided) => {
+    const res = await fetch(`/api/gift-cards/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ voided }),
+    });
+    if (res.ok) {
+      setGiftCards((prev) => prev.map((g) => (g.id === id ? { ...g, voided, status: voided ? 'void' : 'active' } : g)));
+    }
+  };
+
+  const handleGiftCardDelete = async (id) => {
+    await fetch(`/api/gift-cards/${id}`, { method: 'DELETE' });
+    setGiftCards((prev) => prev.filter((g) => g.id !== id));
+  };
+
+  const handleBundleSaved = (data, isEdit) => {
+    if (isEdit) {
+      setBundles((prev) => prev.map((b) => (b.id === data.id ? data : b)));
+      setEditingBundle(null);
+    } else {
+      setBundles((prev) => [...prev, data]);
+    }
+  };
+
+  const handleBundleDelete = async (id) => {
+    await fetch(`/api/bundles/${id}`, { method: 'DELETE' });
+    setBundles((prev) => prev.filter((b) => b.id !== id));
+    if (editingBundle?.id === id) setEditingBundle(null);
+  };
+
+  const handleDropSaved = (data, isEdit) => {
+    const sorted = (list) => [...list].sort((a, b) => new Date(a.releaseAt) - new Date(b.releaseAt));
+    if (isEdit) {
+      setDrops((prev) => sorted(prev.map((d) => (d.id === data.id ? data : d))));
+      setEditingDrop(null);
+    } else {
+      setDrops((prev) => sorted([...prev, data]));
+    }
+  };
+
+  const handleDropDelete = async (id) => {
+    await fetch(`/api/drops/${id}`, { method: 'DELETE' });
+    setDrops((prev) => prev.filter((d) => d.id !== id));
+    if (editingDrop?.id === id) setEditingDrop(null);
+  };
+
+  const handlePhotoStatus = async (id, status) => {
+    const res = await fetch(`/api/fan-photos/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      setFanPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)));
+    }
+  };
+
+  const handlePhotoDelete = async (id) => {
+    await fetch(`/api/fan-photos/${id}`, { method: 'DELETE' });
+    setFanPhotos((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const handleResolveMatch = async (m) => {
+    const input = window.prompt(tm.resolvePrompt, '1-0');
+    if (!input) return;
+    const parsed = input.match(/^\s*(\d{1,2})\s*[-–:]\s*(\d{1,2})\s*$/);
+    if (!parsed) {
+      window.alert(tm.resolveInvalid);
+      return;
+    }
+    try {
+      const res = await fetch('/api/predictions/resolve', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ matchId: m.id, home: Number(parsed[1]), away: Number(parsed[2]) }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      window.alert(tm.resolved.replace('{exact}', data.exact).replace('{total}', data.total));
+    } catch {
+      window.alert(tm.resolveFailed);
+    }
+  };
+
+  const handleDropNotify = async (id) => {
+    setNotifyingDrop(id);
+    setDropNotifyMsg('');
+    try {
+      const res = await fetch(`/api/drops/${id}/notify`, { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setDrops((prev) =>
+          prev.map((d) => (d.id === id ? { ...d, waitlist: { ...d.waitlist, notified: d.waitlist.total } } : d))
+        );
+        setDropNotifyMsg(tz.notifySent.replace('{n}', data.sent));
+      }
+    } finally {
+      setNotifyingDrop(null);
+    }
+  };
+
   const copyCertLink = async (cert) => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/cert/${cert.code}`);
@@ -191,6 +316,11 @@ export default function AdminPage() {
     { key: 'products', label: tp.tabs.products, icon: LayoutGrid },
     { key: 'matches', label: `${tp.tabs.matches} (${matches.length})`, icon: CalendarDays },
     { key: 'certs', label: `${tp.tabs.certificates} (${certs.length})`, icon: BadgeCheck },
+    { key: 'giftcards', label: `${tp.tabs.giftCards} (${giftCards.length})`, icon: Gift },
+    { key: 'bundles', label: `${tp.tabs.bundles} (${bundles.length})`, icon: Package },
+    { key: 'drops', label: `${tp.tabs.drops} (${drops.length})`, icon: Zap },
+    { key: 'fanphotos', label: `${tp.tabs.fanPhotos} (${fanPhotos.filter((p) => p.status === 'pending').length})`, icon: Camera },
+    { key: 'analytics', label: tp.tabs.analytics, icon: BarChart3 },
     { key: 'posts', label: tp.tabs.posts, icon: FileText },
     { key: 'messages', label: `${tp.tabs.messages} (${messages.length})`, icon: Mail },
     { key: 'orders', label: `${tp.orders} (${orders.length})`, icon: ShoppingBag },
@@ -365,6 +495,9 @@ export default function AdminPage() {
                             {m.discountCode ? `${m.discountCode}${m.discountPercent ? ` · ${m.discountPercent}%` : ''}` : '—'}
                           </td>
                           <td className="py-4 px-4 text-right whitespace-nowrap">
+                            <button onClick={() => handleResolveMatch(m)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              <Target size={12} /> {tm.resolve}
+                            </button>
                             <button onClick={() => setEditingMatch(m)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
                               <Pencil size={12} /> {t.edit}
                             </button>
@@ -439,6 +572,238 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+
+        {tab === 'giftcards' && (
+          <div>
+            <h2 className="font-display text-3xl tracking-wide mb-5">{tg.all}</h2>
+            {giftCards.length === 0 ? (
+              <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tg.none}</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse border-2 border-black">
+                  <thead>
+                    <tr className="border-b-2 border-black bg-celeste-light/40">
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tg.code}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{tg.amount}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{tg.balance}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tg.buyer}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tg.recipient}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tg.expires}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tg.status}</th>
+                      <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.actions}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {giftCards.map((g) => (
+                      <tr key={g.id} className="border-b border-black/10 hover:bg-celeste-light/20 transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-sm">{g.code}</td>
+                        <td className="py-3 px-4 text-sm text-right">${g.amount.toFixed(2)}</td>
+                        <td className="py-3 px-4 text-sm text-right font-bold">${g.balance.toFixed(2)}</td>
+                        <td className="py-3 px-4 text-sm text-gray-600">{g.buyerEmail || '—'}</td>
+                        <td className="py-3 px-4 text-sm text-gray-600">{g.recipientEmail || '—'}</td>
+                        <td className="py-3 px-4 text-sm text-gray-600">{g.expiresAt ? new Date(g.expiresAt).toLocaleDateString(lang === 'es' ? 'es-AR' : 'en-US') : '—'}</td>
+                        <td className="py-3 px-4">
+                          <span className={`text-[10px] font-black uppercase tracking-wider border border-black px-2 py-0.5 ${
+                            g.status === 'active' ? 'bg-green-500 text-white' : g.status === 'void' ? 'bg-gray-300 text-gray-600' : 'bg-red-100 text-red-700'
+                          }`}>
+                            {tg.statuses[g.status] || g.status}
+                          </span>
+                        </td>
+                        <td className="py-4 px-4 text-right whitespace-nowrap">
+                          <button onClick={() => handleGiftCardVoid(g.id, !g.voided)} className="text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                            {g.voided ? tg.restore : tg.void}
+                          </button>
+                          <button onClick={() => handleGiftCardDelete(g.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'bundles' && (
+          <div className="space-y-12">
+            <BundleForm key={editingBundle?.id || 'new-bundle'} t={tb} products={products} initial={editingBundle} onSubmit={handleBundleSaved} />
+            <div>
+              <h2 className="font-display text-3xl tracking-wide mb-5">{tb.all}</h2>
+              {bundles.length === 0 ? (
+                <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tb.none}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse border-2 border-black">
+                    <thead>
+                      <tr className="border-b-2 border-black bg-celeste-light/40">
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{t.productTitle}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tb.items}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{tb.discountLabel}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{tb.price}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tb.status}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bundles.map((b) => (
+                        <tr key={b.id} className="border-b border-black/10 hover:bg-celeste-light/20 transition-colors">
+                          <td className="py-3 px-4 font-medium">
+                            {b.name?.[lang] || b.name?.en}
+                            <span className="block text-[10px] text-gray-400 font-mono">/{b.slug}</span>
+                          </td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{b.items?.length || 0}</td>
+                          <td className="py-3 px-4 text-sm text-right font-bold">−{b.discountPercent}%</td>
+                          <td className="py-3 px-4 text-sm text-right">${Number(b.bundlePrice || 0).toFixed(2)}</td>
+                          <td className="py-3 px-4">
+                            <span className={`text-[10px] font-black uppercase tracking-wider border border-black px-2 py-0.5 ${b.active ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'}`}>
+                              {b.active ? tb.active : tb.inactive}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-right whitespace-nowrap">
+                            <a href={`/${lang}/bundle/${b.slug}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              <ExternalLink size={12} /> {tc.viewPage}
+                            </a>
+                            <button onClick={() => setEditingBundle(b)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              <Pencil size={12} /> {t.edit}
+                            </button>
+                            <button onClick={() => handleBundleDelete(b.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'drops' && (
+          <div className="space-y-12">
+            <DropForm key={editingDrop?.id || 'new-drop'} t={tz} products={products} initial={editingDrop} onSubmit={handleDropSaved} />
+            <div>
+              <h2 className="font-display text-3xl tracking-wide mb-2">{tz.all}</h2>
+              {dropNotifyMsg && <p className="mb-4 inline-block border-2 border-black bg-black text-white px-3 py-2 text-sm font-bold">{dropNotifyMsg}</p>}
+              {drops.length === 0 ? (
+                <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tz.none}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse border-2 border-black">
+                    <thead>
+                      <tr className="border-b-2 border-black bg-celeste-light/40">
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{t.productTitle}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tz.releaseAt}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tz.phase}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{tz.waitlist}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {drops.map((d) => (
+                        <tr key={d.id} className="border-b border-black/10 hover:bg-celeste-light/20 transition-colors">
+                          <td className="py-3 px-4 font-medium">
+                            {d.product?.title || d.productId}
+                            {d.note && <span className="block text-[11px] text-gray-400">{d.note}</span>}
+                          </td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{new Date(d.releaseAt).toLocaleString(lang === 'es' ? 'es-AR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+                          <td className="py-3 px-4">
+                            <span className={`text-[10px] font-black uppercase tracking-wider border border-black px-2 py-0.5 ${
+                              d.phase === 'live' ? 'bg-sol' : d.phase === 'scheduled' ? 'bg-celeste' : 'bg-gray-200 text-gray-500'
+                            }`}>
+                              {tz.phases[d.phase] || d.phase}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-sm text-right font-bold">
+                            {d.waitlist.notified}/{d.waitlist.total}
+                          </td>
+                          <td className="py-4 px-4 text-right whitespace-nowrap">
+                            <button
+                              onClick={() => handleDropNotify(d.id)}
+                              disabled={notifyingDrop === d.id || d.waitlist.total === 0 || d.waitlist.notified >= d.waitlist.total}
+                              className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3 disabled:opacity-40 disabled:no-underline"
+                            >
+                              <Send size={12} /> {notifyingDrop === d.id ? tz.notifying : tz.notify}
+                            </button>
+                            <button onClick={() => setEditingDrop(d)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              <Pencil size={12} /> {t.edit}
+                            </button>
+                            <button onClick={() => handleDropDelete(d.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'fanphotos' && (
+          <div className="space-y-12">
+            {(() => {
+              const pending = fanPhotos.filter((p) => p.status === 'pending');
+              return (
+                <div>
+                  <h2 className="font-display text-3xl tracking-wide mb-5">
+                    {tf.pending} {pending.length > 0 && <span className="text-celeste-dark">({pending.length})</span>}
+                  </h2>
+                  {pending.length === 0 ? (
+                    <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tf.nonePending}</p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {pending.map((p) => (
+                        <div key={p.id} className="border-2 border-black bg-white overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.url} alt={p.fanName || tf.pendingBadge} className="w-full aspect-square object-cover" />
+                          <div className="p-3">
+                            <p className="text-xs font-black truncate">{p.fanName}</p>
+                            {p.city && <p className="text-[10px] text-gray-500 truncate">{p.city}</p>}
+                            <div className="mt-2 flex gap-2">
+                              <button onClick={() => handlePhotoStatus(p.id, 'approved')} className="flex-1 inline-flex items-center justify-center gap-1 border-2 border-black bg-green-500 text-white px-2 py-1.5 text-[10px] font-black uppercase tracking-wider hover:bg-green-600 transition-colors">
+                                <ThumbsUp size={11} /> {tf.approve}
+                              </button>
+                              <button onClick={() => handlePhotoStatus(p.id, 'rejected')} className="flex-1 inline-flex items-center justify-center gap-1 border-2 border-black bg-white px-2 py-1.5 text-[10px] font-black uppercase tracking-wider hover:bg-red-50 transition-colors">
+                                <ThumbsDown size={11} /> {tf.reject}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            <div>
+              <h2 className="font-display text-3xl tracking-wide mb-5">{tf.all}</h2>
+              {fanPhotos.length === 0 ? (
+                <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tf.none}</p>
+              ) : (
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+                  {fanPhotos.map((p) => (
+                    <div key={p.id} className="border-2 border-black/60 bg-white overflow-hidden relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.url} alt={p.fanName || tf.all} className="w-full aspect-square object-cover" />
+                      <span className={`absolute top-1 left-1 text-[8px] font-black uppercase tracking-wider border border-black px-1 py-0.5 ${
+                        p.status === 'approved' ? 'bg-green-500 text-white' : p.status === 'rejected' ? 'bg-red-200 text-red-800' : 'bg-sol'
+                      }`}>
+                        {p.status === 'approved' ? tf.approvedBadge : p.status === 'rejected' ? tf.rejectedBadge : tf.pendingBadge}
+                      </span>
+                      <div className="p-1.5 flex justify-between items-center gap-1">
+                        <span className="text-[9px] font-bold truncate">{p.fanName}</span>
+                        <button onClick={() => handlePhotoDelete(p.id)} className="text-[9px] font-bold text-red-600 hover:text-red-800 underline shrink-0">{t.delete}</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'analytics' && <AdminAnalytics lang={lang} t={dict.adminAnalytics} />}
 
         {tab === 'posts' && (
           <div className="space-y-12">

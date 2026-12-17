@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Copy, Check, Trophy } from 'lucide-react';
+import PredictionBox from './PredictionBox';
 
 // Phase is recomputed client-side so the band flips to MATCH DAY live,
 // without needing a rebuild (the home page is statically generated).
@@ -37,7 +38,7 @@ function Countdown({ kickoff, now, t }) {
   );
 }
 
-export default function MatchDaySection({ lang, t }) {
+export default function MatchDaySection({ lang, t, predictions: pt }) {
   const [matches, setMatches] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
@@ -150,6 +151,11 @@ export default function MatchDaySection({ lang, t }) {
         </div>
         <Countdown kickoff={active.kickoff} now={now} t={t} />
       </div>
+      {pt && (
+        <div className="container-custom relative pb-8">
+          <PredictionBox match={active} lang={lang} t={pt} />
+        </div>
+      )}
       <div className="flag-bands relative h-2" aria-hidden="true" />
     </section>
   );

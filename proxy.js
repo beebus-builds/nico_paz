@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { locales, defaultLocale, getLocaleFromHeader } from './lib/i18n/dictionaries';
 import { isAdminRequest } from './lib/auth';
 
-const ADMIN_WRITE_PREFIXES = ['/api/products', '/api/posts', '/api/blob', '/api/matches', '/api/certificates'];
+const ADMIN_WRITE_PREFIXES = ['/api/products', '/api/posts', '/api/blob', '/api/matches', '/api/certificates', '/api/bundles', '/api/drops'];
 
 function isAdminPath(pathname) {
   return /^\/(en|es)\/admin(\/|$)/.test(pathname);
@@ -24,6 +24,9 @@ export async function proxy(request) {
     pathname.startsWith('/api/messages') ||
     pathname.startsWith('/api/posts/manage') ||
     pathname.startsWith('/api/certificates/manage') ||
+    pathname.startsWith('/api/gift-cards/manage') ||
+    pathname.startsWith('/api/fan-photos/manage') ||
+    pathname.startsWith('/api/analytics') ||
     pathname.startsWith('/api/restock') ||
     pathname.startsWith('/api/leads') ||
     pathname.startsWith('/api/orders');

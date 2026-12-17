@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
-import { CreditCard, Mail, Home, MapPin, LocateFixed, Loader2, CheckCircle2, Ticket } from 'lucide-react';
+import { CreditCard, Mail, Home, MapPin, LocateFixed, Loader2, CheckCircle2, Ticket, Gift } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { formatPersonalization } from '@/lib/personalization';
+import LoyaltyEarned from '@/components/LoyaltyEarned';
 
 export default function Checkout() {
   const { lang: langParam } = useParams();
@@ -21,6 +22,9 @@ export default function Checkout() {
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
+  const [giftInput, setGiftInput] = useState('');
+  const [appliedGift, setAppliedGift] = useState(null);
+  const [giftError, setGiftError] = useState(false);
   const [locStatus, setLocStatus] = useState('idle'); // idle | locating | found | error
   const [coords, setCoords] = useState(null);
   const [form, setForm] = useState({
@@ -74,8 +78,27 @@ export default function Checkout() {
     }
   };
 
+  const applyGift = async () => {
+    setGiftError(false);
+    const code = giftInput.trim().toUpperCase();
+    if (!code) return;
+    try {
+      const res = await fetch(`/api/gift-cards/validate?code=${encodeURIComponent(code)}`);
+      if (!res.ok) {
+        setGiftError(true);
+        return;
+      }
+      const data = await res.json();
+      setAppliedGift({ code: data.code, balance: data.balance });
+      setGiftInput('');
+    } catch {
+      setGiftError(true);
+    }
+  };
+
   const discount = appliedCoupon ? (subtotal * appliedCoupon.percent) / 100 : 0;
-  const total = Math.max(0, subtotal - discount);
+  const giftDiscount = appliedGift ? Math.min(appliedGift.balance, Math.max(0, subtotal - discount)) : 0;
+  const total = Math.max(0, subtotal - discount - giftDiscount);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -121,6 +144,8 @@ export default function Checkout() {
   };
 
   const handlePlaceOrder = async () => {
+    let ref = null;
+    try { ref = localStorage.getItem('np_ref'); } catch { /* ignore */ }
     const order = {
       items,
       customer: {
@@ -131,6 +156,8 @@ export default function Checkout() {
       },
       total,
       cartId,
+      ...(appliedGift && giftDiscount > 0 ? { giftCard: { code: appliedGift.code, applied: giftDiscount } } : {}),
+      ...(ref ? { ref } : {}),
     };
     try {
       const res = await fetch('/api/orders', {
@@ -321,8 +348,17 @@ export default function Checkout() {
                     <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t.orderIdLabel}</p>
                     <p className="font-mono font-bold text-xl">#{placedOrder.id.slice(0, 8)}</p>
                     <p className="text-[11px] text-gray-500 mt-1 max-w-xs">{t.orderIdHint}</p>
+                    <Link
+                      href={`/${lang}/track?order=${placedOrder.id.slice(0, 8)}`}
+                      className="mt-2 inline-block text-[11px] font-black uppercase tracking-wider text-celeste-dark underline underline-offset-4 hover:text-black"
+                    >
+                      {dict.track.confirmationLink} →
+                    </Link>
                   </div>
                 )}
+                <div className="mb-6">
+                  <LoyaltyEarned email={form.email} lang={lang} t={dict.loyalty} />
+                </div>
                 <div>
                   <Link href={`/${lang}`} className="btn-primary inline-block">{t.backHome}</Link>
                 </div>
@@ -358,6 +394,20 @@ export default function Checkout() {
                   </span>
                 </div>
               )}
+              {appliedGift && (
+                <div className="flex justify-between items-center text-sm text-green-700 font-semibold">
+                  <span>
+                    {t.giftCardLine} ({appliedGift.code})
+                    <span className="block text-[10px] text-gray-400 font-normal">{t.giftCardBalance.replace('{left}', `$${appliedGift.balance.toFixed(2)}`)}</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    −${giftDiscount.toFixed(2)}
+                    <button type="button" onClick={() => setAppliedGift(null)} className="text-[10px] uppercase font-black tracking-wider text-gray-400 hover:text-red-600 underline underline-offset-2">
+                      {t.giftCardRemove}
+                    </button>
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-sm border-t border-black/20 pt-4">
                 <span className="text-gray-600">{t.total}</span>
                 <span className="font-bold text-lg">${total.toFixed(2)}</span>
@@ -382,6 +432,27 @@ export default function Checkout() {
                   </button>
                 </div>
                 {couponError && <p className="mt-2 text-xs font-semibold text-red-600">{mt.couponInvalid}</p>}
+              </div>
+            )}
+
+            {!appliedGift && (
+              <div className="mb-6 border-2 border-dashed border-black/30 bg-celeste-light/10 p-4">
+                <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-600 mb-2" htmlFor="giftcard-input">
+                  <Gift size={15} className="text-celeste-dark" /> {t.giftCardLabel}
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="giftcard-input"
+                    value={giftInput}
+                    onChange={(e) => { setGiftInput(e.target.value); setGiftError(false); }}
+                    className="input-field uppercase"
+                    placeholder={t.giftCardPh}
+                  />
+                  <button type="button" onClick={applyGift} className="shrink-0 border-2 border-black bg-white px-4 text-xs font-black uppercase tracking-wider hover:bg-celeste transition-colors">
+                    {t.giftCardApply}
+                  </button>
+                </div>
+                {giftError && <p className="mt-2 text-xs font-semibold text-red-600">{t.giftCardInvalid}</p>}
               </div>
             )}
             <div className="space-y-3 text-xs text-gray-500">

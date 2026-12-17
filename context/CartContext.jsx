@@ -158,6 +158,18 @@ export function CartProvider({ children }) {
     }
   };
 
+  // Re-fetch the server cart (used after server-side adds like bundles).
+  const reloadCart = async () => {
+    if (!cartId) return;
+    try {
+      const r = await fetch(`/api/cart?cartId=${encodeURIComponent(cartId)}`);
+      const data = await r.json();
+      dispatch({ type: 'SET_ITEMS', payload: data.items || [] });
+    } catch (err) {
+      console.error('Failed to reload cart:', err);
+    }
+  };
+
   return (
     <CartContext.Provider value={{
       items: state.items,
@@ -168,6 +180,7 @@ export function CartProvider({ children }) {
       removeFromCart,
       setQuantity,
       clearCart,
+      reloadCart,
     }}>
       {children}
     </CartContext.Provider>

@@ -49,7 +49,14 @@ export default function CartDrawer({ isOpen, onClose }) {
                     />
                     <div className="flex-1">
                       <div className="flex justify-between items-baseline mb-1">
-                        <h4 className="text-sm font-bold">{item.title}</h4>
+                        <h4 className="text-sm font-bold">
+                          {item.title}
+                          {item.bundlePercent > 0 && (
+                            <span className="ml-1.5 align-middle border border-black bg-sol px-1 py-0.5 text-[9px] font-black uppercase tracking-wider">
+                              −{item.bundlePercent}%
+                            </span>
+                          )}
+                        </h4>
                         <span className="text-sm font-bold">${(item.price * item.quantity).toFixed(2)}</span>
                       </div>
                       <p className="text-xs text-gray-500">{item.subtitle}</p>

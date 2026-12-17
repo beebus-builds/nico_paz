@@ -5,7 +5,12 @@ import PageHeader from '@/components/PageHeader';
 import CultureCards from '@/components/CultureCards';
 import PhotoGallery from '@/components/PhotoGallery';
 import ChantBand from '@/components/ChantBand';
+import BundleCard from '@/components/BundleCard';
+import { getBundles } from '@/lib/bundles';
 import { hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
+
+// Bundles are managed from the admin dashboard — keep this page fresh.
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
@@ -26,6 +31,7 @@ export default async function CulturePage({ params }) {
   if (!hasLocale(lang)) notFound();
   const dict = getDictionary(lang);
   const t = dict.home.cultura;
+  const bundles = await getBundles().catch(() => []);
 
   return (
     <>
@@ -33,6 +39,18 @@ export default async function CulturePage({ params }) {
       <section className="py-16 bg-white">
         <div className="container-custom">
           <CultureCards cards={t.cards} />
+
+          {bundles.length > 0 && (
+            <div className="mt-14">
+              <p className="text-xs font-black uppercase tracking-[0.25em] text-celeste-dark mb-2">{dict.bundles.kicker}</p>
+              <h2 className="font-display text-4xl tracking-wide mb-8">{dict.bundles.completeRitual}</h2>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {bundles.map((b) => (
+                  <BundleCard key={b.id} bundle={b} lang={lang} t={dict.bundles} />
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="mt-14">
             <PhotoGallery

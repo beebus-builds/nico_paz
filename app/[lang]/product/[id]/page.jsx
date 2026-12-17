@@ -7,6 +7,7 @@ import AddToCartButton from '@/components/AddToCartButton';
 import LeadCapture from '@/components/LeadCapture';
 import CertBadge from '@/components/CertBadge';
 import RestockAlertForm from '@/components/RestockAlertForm';
+import BundleStrip from '@/components/BundleStrip';
 import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
 const SITE_URL = 'https://nicopaz.com';
@@ -148,6 +149,8 @@ export default async function ProductPage({ params }) {
             </div>
           </div>
         )}
+
+        <BundleStrip productId={product.id} lang={lang} t={dict.bundles} />
       </div>
     </section>
   );

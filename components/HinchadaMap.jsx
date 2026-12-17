@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Globe2, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { Globe2, ShieldCheck, Camera } from 'lucide-react';
 import SunOfMayo from './SunOfMayo';
 
 // "La Hinchada Global" — anonymous city-level stats from real orders.
@@ -52,6 +53,16 @@ export default function HinchadaMap({ lang, t }) {
             <p className="mt-8 inline-flex items-center gap-2 text-[11px] text-white/50">
               <ShieldCheck size={14} aria-hidden="true" /> {t.privacy}
             </p>
+            {t.wallLink && (
+              <div className="mt-4">
+                <Link
+                  href={`/${lang}/hinchada`}
+                  className="inline-flex items-center gap-2 border-2 border-sol bg-sol/10 px-4 py-2 text-[11px] font-black uppercase tracking-wider text-sol hover:bg-sol hover:text-black transition-colors"
+                >
+                  <Camera size={14} aria-hidden="true" /> {t.wallLink}
+                </Link>
+              </div>
+            )}
           </div>
 
           <div className="border-2 border-black bg-white text-black p-6 sm:p-8 shadow-[10px_10px_0_#f6b40e]">

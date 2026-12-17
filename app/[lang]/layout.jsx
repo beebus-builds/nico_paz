@@ -4,6 +4,8 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import AssistantWidget from '@/components/AssistantWidget';
+import ReferralAttribution from '@/components/ReferralAttribution';
+import PwaRegister from '@/components/PwaRegister';
 import { CartProvider } from '@/context/CartContext';
 import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 import '../globals.css';
@@ -126,6 +128,9 @@ export default async function RootLayout({ children, params }) {
   return (
     <html lang={lang} className={`${bebas.variable} ${inter.variable}`}>
       <body className="font-sans bg-white text-black antialiased min-h-screen flex flex-col">
+        {/* PWA: React hoists these <link> tags into <head>. */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ENTITY_GRAPH) }}
@@ -136,6 +141,8 @@ export default async function RootLayout({ children, params }) {
           <Footer lang={lang} dict={dict} />
           <WhatsAppButton lang={lang} dict={dict} />
           <AssistantWidget lang={lang} dict={dict} />
+          <PwaRegister lang={lang} t={dict.pwa} />
+          <ReferralAttribution />
         </CartProvider>
       </body>
     </html>

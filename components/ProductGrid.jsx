@@ -1,11 +1,32 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ProductCard from './ProductCard';
 
 export default function ProductGrid({ products, lang, t }) {
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [dropMap, setDropMap] = useState({});
   const categories = ['all', ...new Set(products.map((p) => p.category))];
+
+  // Active drops (scheduled/live) keyed by product — client-fetched so the
+  // countdowns and LIVE badges stay fresh on statically generated pages.
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/drops')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (!alive || !Array.isArray(data)) return;
+        const map = {};
+        for (const drop of data) {
+          if (drop.phase === 'scheduled' || drop.phase === 'live') map[drop.productId] = drop;
+        }
+        setDropMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const filtered =
     categoryFilter === 'all' ? products : products.filter((p) => p.category === categoryFilter);
@@ -36,7 +57,7 @@ export default function ProductGrid({ products, lang, t }) {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
           {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} lang={lang} t={t} />
+            <ProductCard key={product.id} product={product} lang={lang} t={t} drop={dropMap[product.id] || null} />
           ))}
           {filtered.length === 0 && (
             <div className="col-span-full py-20 text-center">

@@ -1,0 +1,24 @@
+{
+  "name": "Nico Paz — Tienda Oficial · Official Store",
+  "short_name": "Nico Paz",
+  "description": "Official store of Nico Paz — Argentina's No. 10. Jerseys, training gear, signed collectibles and Argentine culture.",
+  "id": "/es",
+  "start_url": "/es?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#75AADB",
+  "theme_color": "#75AADB",
+  "lang": "es",
+  "dir": "ltr",
+  "categories": ["shopping", "sports"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Shop", "url": "/es/shop", "description": "Browse the official collection" },
+    { "name": "Track order", "url": "/es/track", "description": "Seguí tu pedido" },
+    { "name": "Fan Wall", "url": "/es/hinchada", "description": "La Hinchada Global" }
+  ]
+}

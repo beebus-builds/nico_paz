@@ -3,8 +3,9 @@
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+import DropCardOverlay from './DropCardOverlay';
 
-export default function ProductCard({ product, lang, t }) {
+export default function ProductCard({ product, lang, t, drop = null }) {
   const { addToCart } = useCart();
   const href = `/${lang}/product/${product.id}`;
 
@@ -35,6 +36,7 @@ export default function ProductCard({ product, lang, t }) {
         >
           <Plus size={14} className="mr-1" strokeWidth={3} /> {t.card.add}
         </button>
+        {drop && <DropCardOverlay drop={drop} lang={lang} t={t.drops} />}
       </div>
       <div className="p-4">
         <div className="flex items-baseline gap-2 mb-1">

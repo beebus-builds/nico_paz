@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { pool, initDb } from '@/lib/db';
 import { getOrders, createOrder, updateOrderStatus, deleteOrder } from '@/lib/products';
+import { attributeReferral } from '@/lib/referrals';
+import { redeemGiftCard } from '@/lib/giftcards';
 
 const STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 
@@ -11,11 +13,26 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const { items, customer, total, cartId } = await request.json().catch(() => ({}));
+  const { items, customer, total, cartId, ref = '', giftCard = null } = await request.json().catch(() => ({}));
   if (!items?.length || !customer || !total) {
     return NextResponse.json({ error: 'Invalid order data' }, { status: 400 });
   }
+
+  // Gift card redemption is validated + deducted atomically BEFORE the order
+  // exists, so an invalid/expired/under-funded card can never slip through.
+  if (giftCard?.code) {
+    const remaining = await redeemGiftCard(giftCard.code, Number(giftCard.applied) || 0);
+    if (remaining === null) {
+      return NextResponse.json({ error: 'Gift card invalid, expired or insufficient balance' }, { status: 400 });
+    }
+  }
+
   const order = await createOrder({ items, customer, total: Number(total) });
+
+  // Referral attribution — fire-and-forget (rewards loyalty points on first order).
+  if (ref && customer?.email) {
+    attributeReferral({ code: ref, referredEmail: customer.email, type: 'order' }).catch(() => {});
+  }
 
   if (cartId) {
     const client = await pool.connect();

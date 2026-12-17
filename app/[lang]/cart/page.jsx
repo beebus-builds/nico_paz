@@ -6,6 +6,8 @@ import { ShoppingBag, CreditCard, Truck } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { formatPersonalization } from '@/lib/personalization';
+import LoyaltyCheck from '@/components/LoyaltyCheck';
+import ReferralCard from '@/components/ReferralCard';
 
 const lineKeyOf = (i) => i.lineKey || i.id;
 
@@ -13,6 +15,8 @@ export default function Cart() {
   const { lang: langParam } = useParams();
   const lang = langParam === 'en' ? 'en' : 'es';
   const t = getDictionary(lang).cart;
+  const tl = getDictionary(lang).loyalty;
+  const tr = getDictionary(lang).referrals;
   const { items, subtotal, itemCount, removeFromCart, setQuantity, clearCart } = useCart();
 
   return (
@@ -55,7 +59,14 @@ export default function Cart() {
                     />
                     <div className="flex-1">
                       <div className="flex justify-between items-baseline mb-2">
-                        <h4 className="text-sm font-bold">{item.title}</h4>
+                        <h4 className="text-sm font-bold">
+                          {item.title}
+                          {item.bundlePercent > 0 && (
+                            <span className="ml-2 align-middle border border-black bg-sol px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider">
+                              −{item.bundlePercent}%
+                            </span>
+                          )}
+                        </h4>
                         <span className="text-sm font-bold">${(item.price * item.quantity).toFixed(2)}</span>
                       </div>
                       <p className="text-xs text-gray-500">{item.subtitle}</p>
@@ -94,7 +105,8 @@ export default function Cart() {
                 ))}
               </div>
 
-              <div className="lg:col-span-1 bg-black/5 p-6 rounded-none border border-black/10 sticky top-24">
+              <div className="lg:col-span-1 space-y-6">
+              <div className="bg-black/5 p-6 rounded-none border border-black/10 sticky top-24">
                 <h3 className="text-lg font-bold mb-6">{t.summary}</h3>
                 <div className="space-y-4 mb-6">
                   <div className="flex justify-between text-sm">
@@ -117,6 +129,9 @@ export default function Cart() {
                 <p className="text-xs text-gray-500 text-center">
                   <Truck size={14} className="mr-1" /> {t.shipNote}
                 </p>
+              </div>
+              <LoyaltyCheck lang={lang} t={tl} />
+              <ReferralCard lang={lang} t={tr} />
               </div>
             </div>
           </>
