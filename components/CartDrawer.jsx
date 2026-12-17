@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { X, Trash2, RefreshCw } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { formatPersonalization } from '@/lib/personalization';
+
+const lineKeyOf = (i) => i.lineKey || i.id;
 
 export default function CartDrawer({ isOpen, onClose }) {
   const { items, subtotal, itemCount, removeFromCart, setQuantity, clearCart } = useCart();
@@ -38,7 +41,7 @@ export default function CartDrawer({ isOpen, onClose }) {
             <>
               <div className="grid grid-cols-1 gap-4">
                 {items.map((item) => (
-                  <div key={item.id} className="flex gap-4 items-start">
+                  <div key={lineKeyOf(item)} className="flex gap-4 items-start">
                     <img
                       src={item.image}
                       alt={item.title}
@@ -49,23 +52,28 @@ export default function CartDrawer({ isOpen, onClose }) {
                         <h4 className="text-sm font-bold">{item.title}</h4>
                         <span className="text-sm font-bold">${(item.price * item.quantity).toFixed(2)}</span>
                       </div>
-                      <p className="text-xs text-gray-500 mb-3">{item.subtitle}</p>
-                      <div className="flex items-center gap-2">
+                      <p className="text-xs text-gray-500">{item.subtitle}</p>
+                      {item.personalization && (
+                        <p className="text-xs font-black tracking-widest text-celeste-dark uppercase">
+                          {formatPersonalization(item.personalization)}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-2 mt-3">
                         <button
-                          onClick={() => setQuantity(item.id, Math.max(1, item.quantity - 1))}
+                          onClick={() => setQuantity(lineKeyOf(item), Math.max(1, item.quantity - 1))}
                           className="w-8 h-8 border border-black/30 flex items-center justify-center text-xs hover:bg-black hover:text-white transition-colors"
                         >
                           <RefreshCw size={12} rotate={180} />
                         </button>
                         <span className="w-8 text-center text-xs font-medium">{item.quantity}</span>
                         <button
-                          onClick={() => setQuantity(item.id, item.quantity + 1)}
+                          onClick={() => setQuantity(lineKeyOf(item), item.quantity + 1)}
                           className="w-8 h-8 border border-black/30 flex items-center justify-center text-xs hover:bg-black hover:text-white transition-colors"
                         >
                           <RefreshCw size={12} />
                         </button>
                         <button
-                          onClick={() => removeFromCart(item.id)}
+                          onClick={() => removeFromCart(lineKeyOf(item))}
                           className="ml-2 text-xs text-gray-500 hover:text-black underline decoration-gray-300 decoration-1 underline-offset-2"
                         >
                           Remove

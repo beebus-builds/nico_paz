@@ -1,18 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
-import { CreditCard, Mail, Home, MapPin, LocateFixed, Loader2, CheckCircle2 } from 'lucide-react';
+import { CreditCard, Mail, Home, MapPin, LocateFixed, Loader2, CheckCircle2, Ticket } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { formatPersonalization } from '@/lib/personalization';
 
 export default function Checkout() {
   const { lang: langParam } = useParams();
   const lang = langParam === 'en' ? 'en' : 'es';
-  const t = getDictionary(lang).checkout;
+  const dict = getDictionary(lang);
+  const t = dict.checkout;
+  const mt = dict.match;
   const { items, subtotal, clearCart, cartId } = useCart();
   const [step, setStep] = useState(1);
+  const [activeMatch, setActiveMatch] = useState(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState(null);
   const [locStatus, setLocStatus] = useState('idle'); // idle | locating | found | error
   const [coords, setCoords] = useState(null);
   const [form, setForm] = useState({
@@ -34,6 +42,40 @@ export default function Checkout() {
       </section>
     );
   }
+
+  // Matchday discount: the code is only valid while its match is in the
+  // matchday window (kickoff → +2.5h), checked live against the fixtures API.
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/matches')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (!alive || !Array.isArray(data)) return;
+        const now = Date.now();
+        const live = data.find((m) => {
+          const k = new Date(m.kickoff).getTime();
+          return Number.isFinite(k) && now >= k && now <= k + 2.5 * 60 * 60 * 1000 && m.discountCode && m.discountPercent > 0;
+        });
+        if (live) setActiveMatch(live);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const applyCoupon = () => {
+    setCouponError(false);
+    const code = couponInput.trim().toUpperCase();
+    if (!code || !activeMatch) return;
+    if (code === activeMatch.discountCode.toUpperCase()) {
+      setAppliedCoupon({ code: activeMatch.discountCode, percent: activeMatch.discountPercent });
+      setCouponInput('');
+    } else {
+      setCouponError(true);
+    }
+  };
+
+  const discount = appliedCoupon ? (subtotal * appliedCoupon.percent) / 100 : 0;
+  const total = Math.max(0, subtotal - discount);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -84,9 +126,10 @@ export default function Checkout() {
       customer: {
         ...form,
         ...(coords ? { location: { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy } } : {}),
-        total: subtotal,
+        total,
+        ...(appliedCoupon ? { coupon: appliedCoupon.code } : {}),
       },
-      total: subtotal,
+      total,
       cartId,
     };
     try {
@@ -96,6 +139,8 @@ export default function Checkout() {
         body: JSON.stringify(order),
       });
       if (!res.ok) throw new Error('Order failed');
+      const data = await res.json().catch(() => null);
+      if (data?.id) setPlacedOrder(data);
       clearCart();
       setStep(3);
     } catch (err) {
@@ -259,7 +304,7 @@ export default function Checkout() {
                     onClick={handlePlaceOrder}
                     className="w-full py-4 btn-primary"
                   >
-                    {t.placeOrder} — $ {subtotal.toFixed(2)}
+                    {t.placeOrder} — $ {total.toFixed(2)}
                   </button>
                 </div>
               </div>
@@ -270,8 +315,17 @@ export default function Checkout() {
                   ✓
                 </div>
                 <h3 className="text-2xl font-bold mb-2">{t.confirmedTitle}</h3>
-                <p className="text-gray-600 mb-6">{t.confirmedText}</p>
-                <Link href={`/${lang}`} className="btn-primary inline-block">{t.backHome}</Link>
+                <p className="text-gray-600 mb-4">{t.confirmedText}</p>
+                {placedOrder?.id && (
+                  <div className="mb-6 inline-block border-2 border-black bg-white px-5 py-3 shadow-[4px_4px_0_#75aadb]">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t.orderIdLabel}</p>
+                    <p className="font-mono font-bold text-xl">#{placedOrder.id.slice(0, 8)}</p>
+                    <p className="text-[11px] text-gray-500 mt-1 max-w-xs">{t.orderIdHint}</p>
+                  </div>
+                )}
+                <div>
+                  <Link href={`/${lang}`} className="btn-primary inline-block">{t.backHome}</Link>
+                </div>
               </div>
             )}
           </div>
@@ -280,19 +334,56 @@ export default function Checkout() {
             <h3 className="text-lg font-bold mb-6">{t.summaryTitle}</h3>
             <div className="space-y-4 mb-6">
               {items.map((item) => (
-                <div key={item.id} className="flex justify-between items-start text-sm">
+                <div key={item.lineKey || item.id} className="flex justify-between items-start text-sm">
                   <div>
                     <p className="font-medium">{item.title}</p>
+                    {item.personalization && (
+                      <p className="text-xs font-black tracking-widest text-celeste-dark uppercase">
+                        {formatPersonalization(item.personalization)}
+                      </p>
+                    )}
                     <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
                   </div>
                   <span className="font-bold">${(item.price * item.quantity).toFixed(2)}</span>
                 </div>
               ))}
+              {appliedCoupon && (
+                <div className="flex justify-between items-center text-sm text-green-700 font-semibold">
+                  <span>{mt.discountLine} ({appliedCoupon.percent}%)</span>
+                  <span className="flex items-center gap-2">
+                    −${discount.toFixed(2)}
+                    <button type="button" onClick={() => setAppliedCoupon(null)} className="text-[10px] uppercase font-black tracking-wider text-gray-400 hover:text-red-600 underline underline-offset-2">
+                      {mt.couponRemove}
+                    </button>
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-sm border-t border-black/20 pt-4">
                 <span className="text-gray-600">{t.total}</span>
-                <span className="font-bold text-lg">${subtotal.toFixed(2)}</span>
+                <span className="font-bold text-lg">${total.toFixed(2)}</span>
               </div>
             </div>
+
+            {activeMatch && !appliedCoupon && (
+              <div className="mb-6 border-2 border-dashed border-black/30 bg-sol/10 p-4">
+                <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-600 mb-2" htmlFor="matchday-coupon">
+                  <Ticket size={15} className="text-celeste-dark" /> {mt.couponLabel}
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="matchday-coupon"
+                    value={couponInput}
+                    onChange={(e) => { setCouponInput(e.target.value); setCouponError(false); }}
+                    className="input-field uppercase"
+                    placeholder={mt.couponPlaceholder}
+                  />
+                  <button type="button" onClick={applyCoupon} className="shrink-0 border-2 border-black bg-white px-4 text-xs font-black uppercase tracking-wider hover:bg-celeste transition-colors">
+                    {mt.couponApply}
+                  </button>
+                </div>
+                {couponError && <p className="mt-2 text-xs font-semibold text-red-600">{mt.couponInvalid}</p>}
+              </div>
+            )}
             <div className="space-y-3 text-xs text-gray-500">
               <div className="flex items-center gap-2">
                 <CreditCard size={14} className="text-gray-400" />

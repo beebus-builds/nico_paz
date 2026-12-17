@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { ShoppingBag, CreditCard, Truck } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { formatPersonalization } from '@/lib/personalization';
+
+const lineKeyOf = (i) => i.lineKey || i.id;
 
 export default function Cart() {
   const { lang: langParam } = useParams();
@@ -44,7 +47,7 @@ export default function Cart() {
             <div className="grid lg:grid-cols-4 gap-8">
               <div className="lg:col-span-3 space-y-6">
                 {items.map((item) => (
-                  <div key={item.id} className="flex gap-6 items-start border-b border-black/10 pb-6">
+                  <div key={lineKeyOf(item)} className="flex gap-6 items-start border-b border-black/10 pb-6">
                     <img
                       src={item.image}
                       alt={item.title}
@@ -55,11 +58,16 @@ export default function Cart() {
                         <h4 className="text-sm font-bold">{item.title}</h4>
                         <span className="text-sm font-bold">${(item.price * item.quantity).toFixed(2)}</span>
                       </div>
-                      <p className="text-xs text-gray-500 mb-3">{item.subtitle}</p>
-                      <div className="flex items-center gap-4 max-w-xs">
+                      <p className="text-xs text-gray-500">{item.subtitle}</p>
+                      {item.personalization && (
+                        <p className="text-xs font-black tracking-widest text-celeste-dark uppercase">
+                          {formatPersonalization(item.personalization)}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-4 max-w-xs mt-3">
                         <div className="flex items-center border border-black/30">
                           <button
-                            onClick={() => setQuantity(item.id, Math.max(1, item.quantity - 1))}
+                            onClick={() => setQuantity(lineKeyOf(item), Math.max(1, item.quantity - 1))}
                             className="w-8 h-8 flex items-center justify-center text-xs hover:bg-black hover:text-white transition-colors"
                           >
                             –
@@ -68,14 +76,14 @@ export default function Cart() {
                             {item.quantity}
                           </span>
                           <button
-                            onClick={() => setQuantity(item.id, item.quantity + 1)}
+                            onClick={() => setQuantity(lineKeyOf(item), item.quantity + 1)}
                             className="w-8 h-8 flex items-center justify-center text-xs hover:bg-black hover:text-white transition-colors"
                           >
                             +
                           </button>
                         </div>
                         <button
-                          onClick={() => removeFromCart(item.id)}
+                          onClick={() => removeFromCart(lineKeyOf(item))}
                           className="ml-2 text-xs text-red-600 hover:text-red-800 underline decoration-red-200 decoration-1 underline-offset-2"
                         >
                           {t.remove}

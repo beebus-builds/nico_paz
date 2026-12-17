@@ -5,6 +5,8 @@ import { getProducts, getProductById } from '@/lib/products';
 import ProductCard from '@/components/ProductCard';
 import AddToCartButton from '@/components/AddToCartButton';
 import LeadCapture from '@/components/LeadCapture';
+import CertBadge from '@/components/CertBadge';
+import RestockAlertForm from '@/components/RestockAlertForm';
 import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
 const SITE_URL = 'https://nicopaz.com';
@@ -116,7 +118,11 @@ export default async function ProductPage({ params }) {
               </span>
             </div>
 
+            <CertBadge productId={product.id} lang={lang} t={dict.cert} />
+
             <AddToCartButton product={product} labels={t} />
+
+            {product.stock === 0 && <RestockAlertForm productId={product.id} lang={lang} t={t} />}
 
             <p className="mt-4 text-xs text-gray-500">{t.secureLine}</p>
             <p className="mt-2 text-xs text-gray-400">

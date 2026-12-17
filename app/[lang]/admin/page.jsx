@@ -3,9 +3,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil, ShoppingBag, Users, Download, MapPin } from 'lucide-react';
+import { Plus, LayoutGrid, DollarSign, FileText, Mail, LogOut, Pencil, ShoppingBag, Users, Download, MapPin, CalendarDays, BadgeCheck, Copy, Check, ExternalLink, BellRing } from 'lucide-react';
 import AdminForm from '@/components/AdminForm';
 import PostForm from '@/components/PostForm';
+import MatchForm from '@/components/MatchForm';
+import CertForm from '@/components/CertForm';
+import { formatPersonalization } from '@/lib/personalization';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
 export default function AdminPage() {
@@ -15,6 +18,8 @@ export default function AdminPage() {
   const dict = getDictionary(lang);
   const t = dict.admin;
   const tp = dict.adminPosts;
+  const tm = dict.adminMatches;
+  const tc = dict.adminCerts;
 
   const [tab, setTab] = useState('products');
   const [products, setProducts] = useState([]);
@@ -22,20 +27,28 @@ export default function AdminPage() {
   const [messages, setMessages] = useState([]);
   const [orders, setOrders] = useState([]);
   const [leads, setLeads] = useState([]);
+  const [matches, setMatches] = useState([]);
+  const [certs, setCerts] = useState([]);
+  const [restockAlerts, setRestockAlerts] = useState([]);
+  const [copiedCert, setCopiedCert] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingPost, setEditingPost] = useState(null);
+  const [editingMatch, setEditingMatch] = useState(null);
   const [cartItems, setCartItems] = useState(0);
   const [cartValue, setCartValue] = useState(0);
 
   const loadAll = useCallback(async () => {
     try {
-      const [prodRes, postRes, msgRes, ordRes, leadRes, cartRes] = await Promise.all([
+      const [prodRes, postRes, msgRes, ordRes, leadRes, matchRes, certRes, restockRes, cartRes] = await Promise.all([
         fetch('/api/products').then((r) => r.json()),
         fetch('/api/posts/manage').then((r) => r.json()),
         fetch('/api/messages').then((r) => r.json()),
         fetch('/api/orders').then((r) => r.json()).catch(() => []),
         fetch('/api/leads').then((r) => r.json()).catch(() => []),
+        fetch('/api/matches').then((r) => r.json()).catch(() => []),
+        fetch('/api/certificates/manage').then((r) => r.json()).catch(() => []),
+        fetch('/api/restock').then((r) => r.json()).catch(() => []),
         fetch('/api/cart?cartId=admin-preview').then((r) => r.json()).catch(() => ({ items: [] })),
       ]);
       setProducts(Array.isArray(prodRes) ? prodRes : []);
@@ -43,6 +56,9 @@ export default function AdminPage() {
       setMessages(Array.isArray(msgRes) ? msgRes : []);
       setOrders(Array.isArray(ordRes) ? ordRes : []);
       setLeads(Array.isArray(leadRes) ? leadRes : []);
+      setMatches(Array.isArray(matchRes) ? matchRes : []);
+      setCerts(Array.isArray(certRes) ? certRes : []);
+      setRestockAlerts(Array.isArray(restockRes) ? restockRes : []);
       const items = cartRes?.items || [];
       setCartItems(items.reduce((s, i) => s + i.quantity, 0));
       setCartValue(items.reduce((s, i) => s + i.price * i.quantity, 0));
@@ -117,6 +133,52 @@ export default function AdminPage() {
     setPosts((prev) => prev.filter((p) => p.id !== id));
   };
 
+  const handleMatchSaved = (data, isEdit) => {
+    if (isEdit) {
+      setMatches((prev) => prev.map((m) => (m.id === data.id ? data : m)).sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff)));
+      setEditingMatch(null);
+    } else {
+      setMatches((prev) => [...prev, data].sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff)));
+    }
+  };
+
+  const handleMatchDelete = async (id) => {
+    await fetch(`/api/matches/${id}`, { method: 'DELETE' });
+    setMatches((prev) => prev.filter((m) => m.id !== id));
+    if (editingMatch?.id === id) setEditingMatch(null);
+  };
+
+  const handleCertIssued = (cert) => {
+    setCerts((prev) => [cert, ...prev]);
+  };
+
+  const handleCertStatus = async (id, status) => {
+    const res = await fetch(`/api/certificates/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setCerts((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+    }
+  };
+
+  const handleCertDelete = async (id) => {
+    await fetch(`/api/certificates/${id}`, { method: 'DELETE' });
+    setCerts((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const copyCertLink = async (cert) => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/cert/${cert.code}`);
+      setCopiedCert(cert.code);
+      setTimeout(() => setCopiedCert(null), 2000);
+    } catch {
+      // Clipboard blocked — nothing to do.
+    }
+  };
+
   if (loading) {
     return (
       <div className="container-custom pt-40 pb-20 text-center">
@@ -127,6 +189,8 @@ export default function AdminPage() {
 
   const tabs = [
     { key: 'products', label: tp.tabs.products, icon: LayoutGrid },
+    { key: 'matches', label: `${tp.tabs.matches} (${matches.length})`, icon: CalendarDays },
+    { key: 'certs', label: `${tp.tabs.certificates} (${certs.length})`, icon: BadgeCheck },
     { key: 'posts', label: tp.tabs.posts, icon: FileText },
     { key: 'messages', label: `${tp.tabs.messages} (${messages.length})`, icon: Mail },
     { key: 'orders', label: `${tp.orders} (${orders.length})`, icon: ShoppingBag },
@@ -233,12 +297,138 @@ export default function AdminPage() {
                           <td className="py-3 px-4 font-medium">{p.title}</td>
                           <td className="py-3 px-4 text-sm text-gray-600">{p.category}</td>
                           <td className="py-3 px-4 text-sm font-bold text-right">$ {Number(p.price).toFixed(2)}</td>
-                          <td className="py-3 px-4 text-sm text-right">{p.stock}</td>
+                          <td className="py-3 px-4 text-sm text-right">
+                            {p.stock}
+                            {p.stock === 0 && restockAlerts.filter((a) => a.productId === p.id).length > 0 && (
+                              <span
+                                className="ml-2 inline-flex items-center gap-1 border border-black bg-sol px-1.5 py-0.5 text-[10px] font-black"
+                                title={tp.restockAlerts}
+                              >
+                                <BellRing size={10} /> {restockAlerts.filter((a) => a.productId === p.id).length}
+                              </span>
+                            )}
+                          </td>
                           <td className="py-4 px-4 text-right whitespace-nowrap">
                             <button onClick={() => setEditingProduct(p)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
                               <Pencil size={12} /> {t.edit}
                             </button>
                             <button onClick={() => handleProductDelete(p.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'matches' && (
+          <div className="space-y-12">
+            <MatchForm key={editingMatch?.id || 'new-match'} t={tm} initial={editingMatch} onSubmit={handleMatchSaved} />
+            <div>
+              <h2 className="font-display text-3xl tracking-wide mb-5">{tm.allMatches}</h2>
+              {matches.length === 0 ? (
+                <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tm.noMatches}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse border-2 border-black">
+                    <thead>
+                      <tr className="border-b-2 border-black bg-celeste-light/40">
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tm.opponent}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tm.competition}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tm.date}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tm.venue}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tm.phase}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{tm.discount}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {matches.map((m) => (
+                        <tr key={m.id} className="border-b border-black/10 hover:bg-celeste-light/20 transition-colors">
+                          <td className="py-3 px-4 font-medium">
+                            {m.homeAway === 'away' ? '@ ' : ''}{m.opponent}
+                          </td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{m.competition || '—'}</td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{new Date(m.kickoff).toLocaleString(lang === 'es' ? 'es-AR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{[m.venue, m.city].filter(Boolean).join(' · ') || '—'}</td>
+                          <td className="py-3 px-4">
+                            <span className={`text-[10px] font-black uppercase tracking-wider border border-black px-2 py-0.5 ${
+                              m.phase === 'matchday' ? 'bg-sol' : m.phase === 'upcoming' ? 'bg-celeste' : 'bg-gray-200 text-gray-500'
+                            }`}>
+                              {tm.phases[m.phase] || m.phase}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-sm text-right font-bold">
+                            {m.discountCode ? `${m.discountCode}${m.discountPercent ? ` · ${m.discountPercent}%` : ''}` : '—'}
+                          </td>
+                          <td className="py-4 px-4 text-right whitespace-nowrap">
+                            <button onClick={() => setEditingMatch(m)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              <Pencil size={12} /> {t.edit}
+                            </button>
+                            <button onClick={() => handleMatchDelete(m.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'certs' && (
+          <div className="space-y-12">
+            <CertForm t={tc} products={products} onSubmit={handleCertIssued} />
+            <div>
+              <h2 className="font-display text-3xl tracking-wide mb-5">{tc.all}</h2>
+              {certs.length === 0 ? (
+                <p className="text-gray-500 border-2 border-dashed border-black/30 p-8 text-center">{tc.none}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse border-2 border-black">
+                    <thead>
+                      <tr className="border-b-2 border-black bg-celeste-light/40">
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tc.code}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{t.productTitle}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tc.serial}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tc.event}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600">{tc.status}</th>
+                        <th className="py-3 px-4 text-xs font-bold uppercase tracking-wider text-gray-600 text-right">{t.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {certs.map((c) => (
+                        <tr key={c.id} className="border-b border-black/10 hover:bg-celeste-light/20 transition-colors">
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-3">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={`/api/certificates/qr/${encodeURIComponent(c.code)}`} alt={tc.qrAlt} className="w-10 h-10 border border-black/20 shrink-0" />
+                              <span className="font-mono font-bold text-sm">{c.code}</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-sm">{c.productTitle || c.productId}</td>
+                          <td className="py-3 px-4 text-sm font-mono">{c.serial || '—'}</td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{c.event || '—'}</td>
+                          <td className="py-3 px-4">
+                            <span className={`text-[10px] font-black uppercase tracking-wider border border-black px-2 py-0.5 ${c.status === 'active' ? 'bg-green-500 text-white' : 'bg-red-100 text-red-700'}`}>
+                              {c.status === 'active' ? tc.active : tc.revoked}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-right whitespace-nowrap">
+                            <button onClick={() => copyCertLink(c)} className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              {copiedCert === c.code ? <Check size={12} /> : <Copy size={12} />} {copiedCert === c.code ? tc.copied : tc.copyLink}
+                            </button>
+                            <a href={`/cert/${c.code}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              <ExternalLink size={12} /> {tc.viewPage}
+                            </a>
+                            <button onClick={() => handleCertStatus(c.id, c.status === 'active' ? 'revoked' : 'active')} className="text-xs font-bold text-black/60 hover:text-celeste-dark underline decoration-gray-300 underline-offset-2 mr-3">
+                              {c.status === 'active' ? tc.revoke : tc.restore}
+                            </button>
+                            <button onClick={() => handleCertDelete(c.id)} className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-200 underline-offset-2">{t.delete}</button>
                           </td>
                         </tr>
                       ))}
@@ -344,7 +534,13 @@ export default function AdminPage() {
                     <ul className="text-sm text-gray-700 space-y-1 mb-3">
                       {(o.items || []).map((item, idx) => (
                         <li key={idx} className="flex justify-between gap-4">
-                          <span>{item.title} × {item.quantity}</span>
+                          <span>
+                            {item.title}
+                            {item.personalization && (
+                              <span className="font-black tracking-widest text-celeste-dark uppercase"> · {formatPersonalization(item.personalization)}</span>
+                            )}
+                            {' × '}{item.quantity}
+                          </span>
                           <span className="font-semibold">${(Number(item.price) * item.quantity).toFixed(2)}</span>
                         </li>
                       ))}

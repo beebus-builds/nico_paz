@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { pool, initDb } from '@/lib/db';
 import { getProducts } from '@/lib/products';
+import { personalizedPrice } from '@/lib/personalization';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,14 +17,25 @@ export async function GET(request) {
     await initDb();
     await client.query('INSERT INTO carts (id) VALUES ($1) ON CONFLICT (id) DO NOTHING', [cartId]);
     const result = await client.query(
-      'SELECT product_id, quantity FROM cart_items WHERE cart_id = $1',
+      'SELECT product_id, quantity, line_key, personalization FROM cart_items WHERE cart_id = $1',
       [cartId]
     );
     const products = await getProducts();
     const items = result.rows
       .map((row) => {
         const product = products.find((p) => p.id === row.product_id);
-        return product ? { ...product, quantity: row.quantity } : null;
+        if (!product) return null;
+        const personalization =
+          row.personalization && typeof row.personalization === 'object' && row.personalization.name
+            ? row.personalization
+            : null;
+        return {
+          ...product,
+          quantity: row.quantity,
+          lineKey: row.line_key || row.product_id,
+          personalization,
+          price: personalizedPrice(product, personalization),
+        };
       })
       .filter(Boolean);
     return NextResponse.json({ items });

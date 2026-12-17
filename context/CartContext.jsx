@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useReducer, useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import { sanitizePersonalization, lineKeyFor, personalizedPrice } from '@/lib/personalization';
 
 const CartContext = createContext(null);
 
@@ -10,17 +11,22 @@ const initialState = {
   loaded: false,
 };
 
+// Cart lines are identified by lineKey (product id, or product id + printed
+// name/number slug) so two personalized jerseys can coexist in one cart.
+const lineKeyOf = (i) => i.lineKey || i.id;
+
 function cartReducer(state, action) {
   switch (action.type) {
     case 'SET_ITEMS':
       return { ...state, items: action.payload, loaded: true };
     case 'ADD_ITEM': {
-      const existing = state.items.find(i => i.id === action.payload.id);
+      const key = lineKeyOf(action.payload);
+      const existing = state.items.find((i) => lineKeyOf(i) === key);
       if (existing) {
         return {
           ...state,
-          items: state.items.map(i =>
-            i.id === action.payload.id
+          items: state.items.map((i) =>
+            lineKeyOf(i) === key
               ? { ...i, quantity: i.quantity + action.payload.quantity }
               : i
           ),
@@ -32,12 +38,12 @@ function cartReducer(state, action) {
       };
     }
     case 'REMOVE_ITEM':
-      return { ...state, items: state.items.filter(i => i.id !== action.payload) };
+      return { ...state, items: state.items.filter((i) => lineKeyOf(i) !== action.payload) };
     case 'SET_QUANTITY':
       return {
         ...state,
-        items: state.items.map(i =>
-          i.id === action.payload.id ? { ...i, quantity: action.payload.quantity } : i
+        items: state.items.map((i) =>
+          lineKeyOf(i) === action.payload.key ? { ...i, quantity: action.payload.quantity } : i
         ),
       };
     case 'CLEAR_CART':
@@ -82,51 +88,56 @@ export function CartProvider({ children }) {
   const itemCount = state.items.reduce((sum, i) => sum + i.quantity, 0);
   const subtotal = state.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
-  const addToCart = async (product, quantity = 1) => {
-    dispatch({ type: 'ADD_ITEM', payload: { ...product, quantity } });
+  const addToCart = async (product, quantity = 1, personalization = null) => {
+    const clean = sanitizePersonalization(personalization);
+    const lineKey = lineKeyFor(product.id, clean);
+    const price = personalizedPrice(product, clean);
+    dispatch({ type: 'ADD_ITEM', payload: { ...product, price, quantity, lineKey, personalization: clean } });
     try {
       await fetch('/api/cart/add', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ cartId, productId: product.id, quantity }),
+        body: JSON.stringify({ cartId, productId: product.id, quantity, personalization: clean }),
       });
     } catch (err) {
       console.error('Failed to sync add to server:', err);
     }
   };
 
-  const removeFromCart = async (id) => {
-    dispatch({ type: 'REMOVE_ITEM', payload: id });
+  const removeFromCart = async (key) => {
+    dispatch({ type: 'REMOVE_ITEM', payload: key });
     try {
       await fetch('/api/cart/remove', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ cartId, productId: id }),
+        body: JSON.stringify({ cartId, lineKey: key }),
       });
     } catch (err) {
       console.error('Failed to sync remove from server:', err);
     }
   };
 
-  const setQuantity = async (id, quantity) => {
+  const setQuantity = async (key, quantity) => {
+    const item = state.items.find((i) => lineKeyOf(i) === key);
+    const productId = item?.id;
     if (quantity < 1) {
-      dispatch({ type: 'REMOVE_ITEM', payload: id });
+      dispatch({ type: 'REMOVE_ITEM', payload: key });
       try {
         await fetch('/api/cart/remove', {
           method: 'POST',
           headers,
-          body: JSON.stringify({ cartId, productId: id }),
+          body: JSON.stringify({ cartId, lineKey: key }),
         });
       } catch (err) {
         console.error('Failed to sync remove from server:', err);
       }
     } else {
-      dispatch({ type: 'SET_QUANTITY', payload: { id, quantity } });
+      dispatch({ type: 'SET_QUANTITY', payload: { key, quantity } });
       try {
         await fetch('/api/cart/update', {
           method: 'POST',
           headers,
-          body: JSON.stringify({ cartId, productId: id, quantity }),
+          body: JSON.stringify({ cartId, lineKey: key, productId, quantity }),
         });
       } catch (err) {
         console.error('Failed to sync update to server:', err);

@@ -6,9 +6,10 @@
     "price": 89.99,
     "image": "/images/products/home-jersey.jpg",
     "category": "Jerseys",
-    "description": "Sky blue and white striped Argentina-style jersey with PAZ 10 on the back. Breathable match fabric.",
+    "description": "Sky blue and white striped Argentina-style jersey with PAZ 10 on the back. Breathable match fabric. Add your own name & number print (+$15).",
     "stock": 50,
-    "featured": true
+    "featured": true,
+    "personalizable": true
   },
   {
     "id": "d2df3cb0-7b3b-4f61-b9d4-a9f3e0b4ba5d",
@@ -17,9 +18,10 @@
     "price": 89.99,
     "image": "/images/products/away-jersey.jpg",
     "category": "Jerseys",
-    "description": "Lightweight away kit designed for peak performance.",
+    "description": "Lightweight away kit designed for peak performance. Add your own name & number print (+$15).",
     "stock": 40,
-    "featured": false
+    "featured": false,
+    "personalizable": true
   },
   {
     "id": "c6eb44aa-425a-4cca-bf6b-44d061b74756",

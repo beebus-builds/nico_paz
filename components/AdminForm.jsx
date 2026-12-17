@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Plus, Save } from 'lucide-react';
 import ImageUploadInput from './ImageUploadInput';
 
-const EMPTY = { title: '', subtitle: '', price: '', image: '', category: 'Jerseys', description: '', stock: '', featured: false };
+const EMPTY = { title: '', subtitle: '', price: '', image: '', category: 'Jerseys', description: '', stock: '', featured: false, personalizable: false };
 
 export default function AdminForm({ onSubmit, t, initial = null }) {
   const [form, setForm] = useState(() =>
@@ -18,6 +18,7 @@ export default function AdminForm({ onSubmit, t, initial = null }) {
           description: initial.description || '',
           stock: initial.stock ?? '',
           featured: initial.featured === true,
+          personalizable: initial.personalizable === true,
         }
       : EMPTY
   );
@@ -36,7 +37,7 @@ export default function AdminForm({ onSubmit, t, initial = null }) {
       const res = await fetch(isEdit ? `/api/products/${initial.id}` : '/api/products', {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, price: Number(form.price), stock: Number(form.stock) }),
+        body: JSON.stringify({ ...form, price: Number(form.price), stock: Number(form.stock), personalizable: form.personalizable === true }),
       });
       if (!res.ok) throw new Error(t.failed);
       const data = await res.json();
@@ -86,7 +87,7 @@ export default function AdminForm({ onSubmit, t, initial = null }) {
             <input name="stock" type="number" value={form.stock} onChange={handleChange} className="input-field" placeholder="50" required />
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">{t.categoryLabel}</label>
             <select name="category" value={form.category} onChange={handleChange} className="input-field">
@@ -100,6 +101,10 @@ export default function AdminForm({ onSubmit, t, initial = null }) {
           <div className="flex items-center gap-2">
             <input name="featured" type="checkbox" checked={form.featured} onChange={handleChange} className="rounded-none border-black/30 text-black focus:ring-black" />
             <label className="text-sm font-medium">{t.featuredLabel}</label>
+          </div>
+          <div className="flex items-center gap-2">
+            <input name="personalizable" type="checkbox" checked={form.personalizable} onChange={handleChange} className="rounded-none border-black/30 text-black focus:ring-black" />
+            <label className="text-sm font-medium">{t.personalizableLabel}</label>
           </div>
         </div>
         <div>

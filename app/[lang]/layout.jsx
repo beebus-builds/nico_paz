@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
+import AssistantWidget from '@/components/AssistantWidget';
 import { CartProvider } from '@/context/CartContext';
 import { locales, hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 import '../globals.css';
@@ -134,6 +135,7 @@ export default async function RootLayout({ children, params }) {
           <main className="flex-1">{children}</main>
           <Footer lang={lang} dict={dict} />
           <WhatsAppButton lang={lang} dict={dict} />
+          <AssistantWidget lang={lang} dict={dict} />
         </CartProvider>
       </body>
     </html>

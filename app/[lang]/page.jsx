@@ -5,6 +5,8 @@ import ProductGrid from '@/components/ProductGrid';
 import LeadCapture from '@/components/LeadCapture';
 import ProductCard from '@/components/ProductCard';
 import SunOfMayo from '@/components/SunOfMayo';
+import MatchDaySection from '@/components/MatchDaySection';
+import HinchadaMap from '@/components/HinchadaMap';
 import { getProducts } from '@/lib/products';
 import { hasLocale, getDictionary } from '@/lib/i18n/dictionaries';
 
@@ -108,6 +110,9 @@ export default async function Home({ params }) {
 
       <Ticker t={t} />
 
+      {/* ——— DÍA DE PARTIDO · countdown + matchday discount ——— */}
+      <MatchDaySection lang={lang} t={dict.match} />
+
       {/* ——— EXPLORAR · multipage hub ——— */}
       <section className="py-20 bg-[#f5f8fb]" aria-labelledby="explore-title">
         <div className="container-custom">
@@ -199,6 +204,9 @@ export default async function Home({ params }) {
           </div>
         </div>
       </section>
+
+      {/* ——— LA HINCHADA GLOBAL · fan stats from real orders ——— */}
+      <HinchadaMap lang={lang} t={dict.fans} />
 
       {/* ——— LEAD CAPTURE ——— */}
       <section className="py-16 bg-white" aria-label={dict.leadGen.kicker}>
