@@ -65,6 +65,8 @@ export async function proxy(request) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|images|llms.txt|sitemap.xml|robots.txt).*)',
+    // PWA assets (manifest, service worker, icons) must bypass the locale
+    // redirect so they resolve at the root, as the manifest/sw expect.
+    '/((?!_next/static|_next/image|favicon.ico|images|icons|manifest.webmanifest|sw.js|llms.txt|sitemap.xml|robots.txt).*)',
   ],
 };
